@@ -22,6 +22,7 @@
 	import { onMount, tick } from "svelte";
 	import { Notice, Menu, type App } from "obsidian";
 	import type { JotStore } from "../store";
+	import type { InlineAddTarget } from "../types";
 	import GroupView from "./GroupView.svelte";
 	import InputBar from "./InputBar.svelte";
 	import { addCardMoveMenu } from "./cardMoveMenu";
@@ -40,6 +41,8 @@
 	let selectedCardIds = new Set<string>();
 	/** 範囲選択（Shift+Click）の起点となる直前に選択されたカードID */
 	let lastSelectedCardId: string | null = null;
+	/** 現在開いているインラインカード追加入力欄のターゲット（同時に最大1箇所） */
+	let inlineAddTarget: InlineAddTarget = null;
 
 	// ストアのドキュメント状態を購読
 	$: doc = store.doc;
@@ -51,6 +54,8 @@
 	$: handleReplaced($replacedCount);
 	// 存在しなくなったカード（ドラッグ＆ドロップでの移動などで削除されたもの）を選択から外す
 	$: pruneSelection(allCardIds);
+	// 存在しなくなったグループ・カードを参照しているインライン追加入力欄を閉じる
+	$: pruneInlineAddTarget($doc.groups);
 	// ドキュメント内の全カードIDをフラットな配列として算出（範囲選択のインデックス計算に使用）
 	$: allCardIds = $doc.groups.flatMap((g) => g.cards.map((c) => c.id));
 	// 選択中のカードの中に、名前付きグループ（スレッド）に属しているカードが存在するか判定
@@ -226,6 +231,15 @@
 			);
 		} else {
 			// 単一カード選択時のメニュー構成
+			menu.addItem((item) =>
+				item
+					.setTitle(t("MENU_CARD_ADD_BELOW"))
+					.setIcon("plus")
+					.onClick(() => {
+						clearSelection();
+						inlineAddTarget = { kind: "after-card", cardId };
+					})
+			);
 			if (hasCardInNamedGroup([cardId])) {
 				menu.addItem((item) =>
 					item
@@ -344,6 +358,40 @@
 		lastSelectedCardId = null;
 	}
 
+	function toggleAddToGroup(groupId: string) {
+		if (inlineAddTarget?.kind === "group-end" && inlineAddTarget.groupId === groupId) {
+			inlineAddTarget = null;
+		} else {
+			inlineAddTarget = { kind: "group-end", groupId };
+		}
+	}
+
+	function toggleAddAfterCard(cardId: string) {
+		if (inlineAddTarget?.kind === "after-card" && inlineAddTarget.cardId === cardId) {
+			inlineAddTarget = null;
+		} else {
+			clearSelection();
+			inlineAddTarget = { kind: "after-card", cardId };
+		}
+	}
+
+	function cancelInlineAdd() {
+		inlineAddTarget = null;
+	}
+
+	function pruneInlineAddTarget(groups: { id: string; name: string; cards: { id: string }[] }[]) {
+		if (!inlineAddTarget) return;
+		if (inlineAddTarget.kind === "group-end") {
+			if (!groups.some((g) => g.id === inlineAddTarget!.groupId && g.name !== "")) {
+				inlineAddTarget = null;
+			}
+		} else if (inlineAddTarget.kind === "after-card") {
+			if (!groups.some((g) => g.cards.some((c) => c.id === inlineAddTarget!.cardId))) {
+				inlineAddTarget = null;
+			}
+		}
+	}
+
 	/**
 	 * 存在しなくなったカード（ドラッグ＆ドロップでの移動などで削除されたもの）を選択から外す
 	 */
@@ -376,6 +424,7 @@
 	function handleReplaced(count: number) {
 		if (lastReplacedCount !== null && count !== lastReplacedCount) {
 			clearSelection();
+			inlineAddTarget = null;
 		}
 		lastReplacedCount = count;
 	}
@@ -395,14 +444,14 @@
 
 	/**
 	 * フォーカス中の入力欄が、アンドゥ／リドゥのキーを入力欄の標準動作として使うべきかを判定する
-	 * - カード編集欄・スレッド名編集欄・返信欄: 常に入力欄の標準動作
+	 * - カード編集欄・スレッド名編集欄・インライン追加欄: 常に入力欄の標準動作
 	 * - メイン入力欄: 文字が入力されている間だけ入力欄の標準動作（空ならJotLineのアンドゥ／リドゥ）
 	 */
 	function isHandledByTextInput(target: HTMLElement): boolean {
 		if (
 			target.closest(".jotline-edit-container") ||
 			target.closest(".jotline-rename-box") ||
-			target.closest(".jotline-reply-container")
+			target.closest(".jotline-inline-add-container")
 		) {
 			return true;
 		}
@@ -440,7 +489,7 @@
 
 	/**
 	 * Escapeキーでカードの選択状態を一括解除する
-	 * カード編集欄・スレッド名編集欄・返信欄・リンクサジェストなど、Escapeが別の意味を持つ場面は除外します。
+	 * カード編集欄・スレッド名編集欄・インライン追加欄・リンクサジェストなど、Escapeが別の意味を持つ場面は除外します。
 	 */
 	function handleEscape(event: KeyboardEvent) {
 		if (event.key !== "Escape" || selectedCardIds.size === 0) return;
@@ -450,7 +499,7 @@
 		if (
 			target.closest(".jotline-edit-container") ||
 			target.closest(".jotline-rename-box") ||
-			target.closest(".jotline-reply-container")
+			target.closest(".jotline-inline-add-container")
 		) {
 			return;
 		}
@@ -515,6 +564,10 @@
 				onSelectCard={handleSelectCard}
 				onContextMenuCard={handleContextMenuCard}
 				{getDragCardIds}
+				{inlineAddTarget}
+				onToggleAddToGroup={toggleAddToGroup}
+				onToggleAddAfterCard={toggleAddAfterCard}
+				onCancelInlineAdd={cancelInlineAdd}
 			/>
 		{/each}
 

@@ -16,6 +16,7 @@ import {
 	deleteGroupDoc,
 	moveCardInDoc,
 	insertCardsInDoc,
+	insertCardAfterInDoc,
 	insertGroupAfterInDoc,
 	removeCardsFromDoc,
 	cleanupEmptyUnclassifiedGroups,
@@ -171,6 +172,37 @@ export class JotStore {
 			this.doc.set(parseJotDocument(this.currentText));
 			return false;
 		}
+		return true;
+	}
+
+	/**
+	 * クローン上でドキュメントを変更して保存し、成功時のみメモリ状態へ反映します。
+	 * 保存失敗時に既存グループ・カードの ID を再採番しないため、開いているインライン入力欄や下書きを保持できます。
+	 *
+	 * @param mutate ドキュメントを変更する関数（変更した場合は true を返す）
+	 * @returns 変更を保存できた場合は true（変更なし・書き込み失敗時は false）
+	 */
+	private async applyChangePreservingIdsOnFailure(mutate: (doc: JotDocument) => boolean): Promise<boolean> {
+		const current = get(this.doc);
+		const candidate: JotDocument = {
+			groups: current.groups.map((g) => ({
+				...g,
+				cards: g.cards.map((c) => ({ ...c })),
+			})),
+		};
+		if (!mutate(candidate)) return false;
+
+		const after = serializeJotDocument(candidate);
+		if (after === this.currentText) return false;
+
+		const before = this.currentText;
+		if (!(await this.writeFile(after))) {
+			return false;
+		}
+		this.history.record(before);
+		this.currentText = after;
+		this.doc.set(candidate);
+		this.updateHistoryState();
 		return true;
 	}
 
@@ -338,67 +370,27 @@ export class JotStore {
 	}
 
 	/**
-	 * 指定したカードに対する「返信（スレッド化）」を行います。
-	 * 
-	 * - 親カードが未分類だった場合: 新規スレッドグループ（タイムスタンプ名）を作成し、親カードと返信カードをその中へ移動。
-	 * - 親カードが既にスレッドに属していた場合: そのスレッドグループの末尾に返信カードを追加。
-	 * 
-	 * @param cardId 返信先の親カードID
-	 * @param replyContent 返信メッセージ本文
+	 * 指定したグループの末尾に新しいカードを1枚追加して保存します。
+	 *
+	 * @param groupId 追加先のグループID
+	 * @param content 新しいカードの本文
+	 * @returns 保存できた場合は true（空白のみ・グループ未存在・保存失敗時は false）
 	 */
-	async replyToCard(cardId: string, replyContent: string) {
-		const text = replyContent.trim();
-		if (!text) return;
+	async addCardToGroup(groupId: string, content: string): Promise<boolean> {
+		return this.applyChangePreservingIdsOnFailure((doc) =>
+			insertCardsInDoc(doc, groupId, Number.MAX_SAFE_INTEGER, [content])
+		);
+	}
 
-		this.doc.update((current) => {
-			let parentGroupIndex = -1;
-			let parentCardIndex = -1;
-
-			// 親カードの位置を探索
-			for (let g = 0; g < current.groups.length; g++) {
-				const cIdx = current.groups[g].cards.findIndex((c) => c.id === cardId);
-				if (cIdx !== -1) {
-					parentGroupIndex = g;
-					parentCardIndex = cIdx;
-					break;
-				}
-			}
-
-			if (parentGroupIndex === -1) return current;
-
-			const parentGroup = current.groups[parentGroupIndex];
-			const parentCard = parentGroup.cards[parentCardIndex];
-
-			if (parentGroup.name === "") {
-				// 未分類カードへの返信: 新規スレッドを生成して親カードごと移行
-				parentGroup.cards.splice(parentCardIndex, 1);
-
-				const newGroup: JotGroup = {
-					id: generateId(),
-					name: generateGroupTimestamp(),
-					cards: [
-						parentCard,
-						{
-							id: generateId(),
-							content: text,
-						},
-					],
-				};
-
-				current.groups.push(newGroup);
-				cleanupEmptyUnclassifiedGroups(current);
-			} else {
-				// 既存スレッドへの返信: 同一スレッドの末尾へ追記
-				parentGroup.cards.push({
-					id: generateId(),
-					content: text,
-				});
-			}
-
-			return current;
-		});
-
-		await this.save();
+	/**
+	 * 指定したカードの直後に、同じ所属グループのまま新しいカードを1枚追加して保存します。
+	 *
+	 * @param cardId 直前に配置する基準カードID
+	 * @param content 新しいカードの本文
+	 * @returns 保存できた場合は true（空白のみ・カード未存在・保存失敗時は false）
+	 */
+	async addCardAfter(cardId: string, content: string): Promise<boolean> {
+		return this.applyChangePreservingIdsOnFailure((doc) => insertCardAfterInDoc(doc, cardId, content));
 	}
 
 	/**

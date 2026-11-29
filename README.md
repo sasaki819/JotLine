@@ -12,14 +12,14 @@ Inspired by conversational chat apps (LINE, Slack), JotLine allows you to rapidl
 
 - 💬 **Chat-Style Quick Capture**: A persistent bottom input bar designed for instantaneous idea capture without interrupting your workflow.
 - 📐 **Resizable Input Area**: Drag the top handle of the input bar vertically to expand or shrink input height (40px–400px). Double-click the handle to reset to default.
-- 🧵 **Thread Grouping & Accordion**: Reply to any card to create or append to conversational threads (`<!-- group: YYYYMMDD-HHmmss -->`). Expand or collapse entire thread groups with the accordion chevron toggle (`chevron-down` / `chevron-right`).
+- 🧵 **Thread Grouping, Inline Add & Accordion**: Group selected cards into named threads (`<!-- group: YYYYMMDD-HHmmss -->`), add new cards directly to a group tail (`+` in the thread header) or immediately below any card (`+` on the card or right-click **Add card below**), and expand or collapse entire thread groups with the accordion chevron toggle (`chevron-down` / `chevron-right`).
 - 🖱️ **Reordering & Positioning**: Reorder cards within threads using click action buttons (`arrow-up` / `arrow-down`), or drag-and-drop cards between threads with intuitive handles (`⠿`).
 - 🔀 **Drag & Drop Between JotLine and Notes**: Move cards, multi-selected cards, or whole threads (drag the thread header) from JotLine into any note in the editor, and drag selected text from a note into JotLine to turn it into a card. Also works between JotLine views of different files.
   - A normal drop **moves** (the original is removed); hold `Ctrl` (Windows / Linux) or `Option` (macOS) while dropping to **copy** instead.
   - Dropping into the JotLine input bar inserts the text there.
   - Dropping onto the same file (e.g. a JotLine view and an editor showing the same note) is not allowed.
   - Moves can be reverted with undo on each side (JotLine undo / editor undo). Desktop only.
-- 🔗 **Internal Link Autocomplete (`[[`)**: Type `[[` in the capture bar or card inline editor to search and autocomplete notes from your vault.
+- 🔗 **Internal Link Autocomplete (`[[`)**: Type `[[` in the capture bar, inline card add composer, or card inline editor to search and autocomplete notes from your vault.
 - 🖼️ **Rich Paste Support**:
   - **Images**: Paste or drag images into the input bar—automatically saved to your vault attachments folder and inserted as `![[...]]`.
   - **Tables**: Copy tables from Excel, Google Sheets, or web pages and paste them directly as formatted Markdown tables.
@@ -35,6 +35,7 @@ Inspired by conversational chat apps (LINE, Slack), JotLine allows you to rapidl
     - 🗑️ **Delete (`trash`)**: Batch delete selected cards.
   - Right-click context menu support for all bulk actions.
 - 🏷️ **Thread Header Management**:
+  - Add a new card to the end of the thread (`+`, auto-expands if collapsed).
   - Toggle accordion collapse / expand (`chevron-down` / `chevron-right`).
   - Rename thread title in place (double-click title or click ✏️).
   - Copy thread contents as Markdown (`copy`).
@@ -150,7 +151,9 @@ Your Vault/
 | **Switch Back to Markdown** | Click `📝 Markdown` in the JotLine header |
 | **Send Memo** | `Enter` in input bar |
 | **New Line in Input** | `Shift + Enter` in input bar |
-| **Autocomplete Internal Link** | Type `[[` in input bar or edit box, use `↑`/`↓` and `Enter` / `Tab` |
+| **Add Card to Group** | Click `+` in a thread header (auto-expands if collapsed), then `Enter` to add (`Shift + Enter` for newline, `Esc` to cancel) |
+| **Add Card Below** | Click `+` on a card or right-click → **Add card below**, then `Enter` to add (`Shift + Enter` for newline, `Esc` to cancel) |
+| **Autocomplete Internal Link** | Type `[[` in input bar, inline card add box, or edit box, use `↑`/`↓` and `Enter` / `Tab` |
 | **Multi-Select Cards** | `Shift + Click` (range) or `Cmd/Ctrl + Click` (toggle) |
 | **Inline Edit Card** | Double-click card or click ✏️ |
 | **Save Inline Edit** | `Cmd/Ctrl + Enter` |
@@ -164,7 +167,7 @@ Your Vault/
 | **Undo** | `Cmd/Ctrl + Z` in the JotLine view, the `undo-2` button in the header, or command: `JotLine: Undo` (no default hotkey) |
 | **Redo** | `Cmd/Ctrl + Shift + Z` or `Ctrl + Y` in the JotLine view, the `redo-2` button in the header, or command: `JotLine: Redo` (no default hotkey) |
 
-> In the card editor, reply box, thread-name editor, and a non-empty input bar, `Cmd/Ctrl + Z` performs the text field's own undo instead. In an empty input bar, it undoes the last JotLine change (e.g. right after sending a memo).
+> In the card editor, inline card add box, thread-name editor, and a non-empty input bar, `Cmd/Ctrl + Z` performs the text field's own undo instead. In an empty input bar, it undoes the last JotLine change (e.g. right after sending a memo).
 
 > Command names and button labels above are the English ones; they are shown in Japanese when Obsidian's language is set to Japanese.
 

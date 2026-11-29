@@ -7,7 +7,7 @@
 	 * 2. ダブルクリックまたは「✏️」ボタンによるインライン編集モードへの移行。
 	 * 3. インライン編集中の `[[` 内部リンクサジェスト（LinkSuggest）対応。
 	 * 4. カーソル位置でのカード分割（`✂️ Split`）および上位カードとの可逆結合（`⬆️`）。
-	 * 5. 既存カードに対する返信スレッドの作成（`💬`）。
+	 * 5. 既存カードの直下への新規カード追加（`＋`）。
 	 * 6. 単体Markdownコピー（`📋`）および削除（`🗑️`）。
 	 * 7. ドラッグハンドル（`⠿`）によるHTML5 Drag & Drop並び替え。
 	 *    あわせて、エディタや別ファイルのJotLineビューへのドラッグ用に、ドラッグセッションと `text/plain` を設定する
@@ -45,15 +45,13 @@
 	export let onContextMenuCard: (cardId: string, event: MouseEvent) => void = () => {};
 	/** ドラッグ対象のカードID一覧を求めるコールバック（複数選択中は選択中の全カード） */
 	export let getDragCardIds: (cardId: string) => string[] = (cardId) => [cardId];
+	/** このカードの直下に新規カードを追加する入力欄を開くコールバック */
+	export let onAddCardBelow: (cardId: string) => void = () => {};
 
 	/** インライン編集モード中フラグ */
 	let isEditing = false;
 	/** 編集中のテキスト */
 	let editContent = card.content;
-	/** 返信入力欄の展開フラグ */
-	let isReplying = false;
-	/** 返信メッセージテキスト */
-	let replyText = "";
 
 	/** MarkdownRenderer が描画するコンテナ要素 */
 	let markdownContainer: HTMLElement;
@@ -156,14 +154,6 @@
 		isEditing = false;
 	}
 
-	/** スレッド返信の送信 */
-	async function handleReply() {
-		if (!replyText.trim()) return;
-		await store.replyToCard(card.id, replyText);
-		replyText = "";
-		isReplying = false;
-	}
-
 	/** カード本文の単体クリップボードコピー */
 	async function handleCopy() {
 		await navigator.clipboard.writeText(card.content);
@@ -211,16 +201,16 @@
 	 * - 同じビュー内の並び替え用に、カードIDと所属グループIDをJSONデータとして設定します。
 	 * - エディタや別ファイルのJotLineビューへのドラッグ用に、ドラッグセッションを開始し、
 	 *   Markdownコピーと同じテキストを `text/plain` に設定します（複数選択中は選択中の全カード）。
-	 * - カードの編集中・返信欄を開いている間は、カード自体をドラッグ不可にしています（`draggable` 属性）。
+	 * - カードの編集中は、カード自体をドラッグ不可にしています（`draggable` 属性）。
 	 *   Chromium はドラッグ可能な親要素の中の入力欄で文字をドラッグすると親要素ごとドラッグするため、
 	 *   入力欄の文字のドラッグをカードのドラッグとして扱わないようにするためです。
-	 * - 編集中・返信欄を開いている間に届いた dragstart は、編集欄・返信欄の中の文字のドラッグ
+	 * - 編集中に届いた dragstart は、編集欄の中の文字のドラッグ
 	 *   （親のカードへバブリングしてきたもの）なので、何もせず入力欄の標準動作に任せます。
 	 *   起点の要素での判定では防げなかったため、カードの状態で判定します。
 	 */
 	function handleDragStart(e: DragEvent) {
 		if (!e.dataTransfer) return;
-		if (isEditing || isReplying) return;
+		if (isEditing) return;
 		const target = e.target;
 		if (target instanceof Element && target.closest("textarea, input")) return;
 		e.dataTransfer.setData("application/json", JSON.stringify({
@@ -262,7 +252,7 @@
 	class="jotline-card {isSelected ? 'is-selected' : ''} {isDragging ? 'is-dragging' : ''}"
 	role="article"
 	aria-label="Note card"
-	draggable={!isEditing && !isReplying}
+	draggable={!isEditing}
 	on:dragstart={handleDragStart}
 	on:dragend={endDrag}
 	on:click={(e) => onSelectCard(card.id, e)}
@@ -299,9 +289,13 @@
 					⬆️
 				</button>
 			{/if}
-			<button class="clickable-icon" aria-label={t("REPLY_THREAD")} title={t("REPLY_THREAD")} on:click={() => (isReplying = !isReplying)}>
-				💬
-			</button>
+			<button
+				class="clickable-icon"
+				aria-label={t("ADD_CARD_BELOW")}
+				title={t("ADD_CARD_BELOW")}
+				use:icon={"plus"}
+				on:click={() => onAddCardBelow(card.id)}
+			></button>
 			<button class="clickable-icon" aria-label={t("EDIT_CARD")} title={t("EDIT_CARD")} on:click={startEdit}>
 				✏️
 			</button>
@@ -382,26 +376,6 @@
 		></div>
 	{/if}
 
-	{#if isReplying}
-		<div class="jotline-reply-container">
-			<input
-				type="text"
-				placeholder={t("REPLY_PLACEHOLDER")}
-				bind:value={replyText}
-				class="jotline-reply-input"
-				on:keydown={(e) => {
-					if (e.key === "Enter") {
-						e.preventDefault();
-						handleReply();
-					} else if (e.key === "Escape") {
-						isReplying = false;
-					}
-				}}
-			/>
-			<button class="mod-cta" on:click={handleReply}>{t("REPLY_SEND")}</button>
-			<button on:click={() => (isReplying = false)}>{t("CANCEL")}</button>
-		</div>
-	{/if}
 </div>
 
 <style>
@@ -498,22 +472,5 @@
 		display: flex;
 		gap: 6px;
 		justify-content: flex-end;
-	}
-
-	.jotline-reply-container {
-		margin-top: 8px;
-		padding-top: 8px;
-		border-top: 1px dashed var(--background-modifier-border);
-		display: flex;
-		gap: 6px;
-	}
-
-	.jotline-reply-input {
-		flex: 1;
-		background: var(--background-primary);
-		border: 1px solid var(--background-modifier-border);
-		border-radius: 4px;
-		padding: 4px 8px;
-		color: var(--text-normal);
 	}
 </style>

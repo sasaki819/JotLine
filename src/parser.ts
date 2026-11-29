@@ -594,6 +594,31 @@ export function insertCardsInDoc(doc: JotDocument, groupId: string, index: numbe
 }
 
 /**
+ * 指定したカードの直後に、同じ所属グループのまま新しいカードを1枚挿入します。
+ * 未分類グループ・名前付きグループのいずれでもグループ所属を変更せず直後に配置します。
+ *
+ * @param doc JotDocument ドキュメント
+ * @param cardId 挿入位置の直前にあるカードID
+ * @param content 新しいカードの本文（前後の空白は除去。空白のみの場合は挿入しない）
+ * @returns 挿入した場合は true
+ */
+export function insertCardAfterInDoc(doc: JotDocument, cardId: string, content: string): boolean {
+	const text = content.trim();
+	if (!text) return false;
+	for (const group of doc.groups) {
+		const idx = group.cards.findIndex((c) => c.id === cardId);
+		if (idx !== -1) {
+			group.cards.splice(idx + 1, 0, {
+				id: generateId(),
+				content: text,
+			});
+			return true;
+		}
+	}
+	return false;
+}
+
+/**
  * 指定したグループの直後に、新しいスレッドグループを挿入します。
  * ドラッグ＆ドロップで他のファイルからスレッドを受け取るときに使います。
  *
