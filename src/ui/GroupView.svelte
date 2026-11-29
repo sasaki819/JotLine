@@ -18,7 +18,7 @@
 	 */
 	import { onDestroy } from "svelte";
 	import { Notice, Platform, type App } from "obsidian";
-	import type { JotGroup } from "../types";
+	import type { JotGroup, InlineAddTarget } from "../types";
 	import type { JotStore } from "../store";
 	import { icon } from "../utils/icon";
 	import { t } from "../i18n";
@@ -36,6 +36,7 @@
 		type DragSource,
 	} from "../dnd";
 	import CardView from "./CardView.svelte";
+	import InlineCardComposer from "./InlineCardComposer.svelte";
 
 	/** 表示対象のグループデータ */
 	export let group: JotGroup;
@@ -55,9 +56,33 @@
 	export let onContextMenuCard: (cardId: string, event: MouseEvent) => void = () => {};
 	/** ドラッグ対象のカードID一覧を求めるコールバック（CardViewへ中継） */
 	export let getDragCardIds: (cardId: string) => string[] = (cardId) => [cardId];
+	/** 現在タイムライン上で開いているインラインカード追加入力欄のターゲット */
+	export let inlineAddTarget: InlineAddTarget = null;
+	/** グループ末尾への追加入力欄を開閉するコールバック */
+	export let onToggleAddToGroup: (groupId: string) => void = () => {};
+	/** 指定カードの直下への追加入力欄を開閉するコールバック */
+	export let onToggleAddAfterCard: (cardId: string) => void = () => {};
+	/** インラインカード追加入力欄を閉じるコールバック */
+	export let onCancelInlineAdd: () => void = () => {};
 
 	/** スレッドが折りたたまれているかどうかのフラグ */
 	let isCollapsed = false;
+
+	/** このグループ末尾にインライン追加入力欄を表示中か */
+	$: isAddingToGroupEnd = inlineAddTarget?.kind === "group-end" && inlineAddTarget.groupId === group.id;
+	/** このグループ内のいずれかのカード直下にインライン追加入力欄を表示中か */
+	$: isAddingAfterCardInGroup =
+		inlineAddTarget?.kind === "after-card" &&
+		group.cards.some((c) => c.id === inlineAddTarget.cardId);
+
+	$: isAddingInGroup = isAddingToGroupEnd || isAddingAfterCardInGroup;
+	function expandIfAdding(adding: boolean) {
+		if (adding && isCollapsed) {
+			isCollapsed = false;
+		}
+	}
+	// このグループで追加が始まった場合のみ自動展開（isCollapsed 手動変更時には発火させない）
+	$: expandIfAdding(isAddingInGroup);
 
 	/** このグループに対応する現在のドロップ位置プレビュー */
 	$: groupDropPreview =
@@ -377,7 +402,12 @@
 					aria-label={isCollapsed ? t("EXPAND_THREAD") : t("COLLAPSE_THREAD")}
 					title={isCollapsed ? t("EXPAND_THREAD") : t("COLLAPSE_THREAD")}
 					use:icon={isCollapsed ? "chevron-right" : "chevron-down"}
-					on:click={() => (isCollapsed = !isCollapsed)}
+					on:click={() => {
+						isCollapsed = !isCollapsed;
+						if (isCollapsed && (isAddingToGroupEnd || isAddingAfterCardInGroup)) {
+							onCancelInlineAdd();
+						}
+					}}
 				></button>
 				{#if isRenaming}
 					<!-- スレッド名のインライン編集入力ボックス -->
@@ -411,8 +441,20 @@
 					<span class="jotline-card-count">({group.cards.length})</span>
 				{/if}
 			</div>
-			<!-- グループ操作ボタン群（解散、Markdownコピー、削除） -->
+			<!-- グループ操作ボタン群（カード追加、解散、Markdownコピー、削除） -->
 			<div class="jotline-group-actions">
+				<button
+					class="clickable-icon"
+					aria-label={t("ADD_CARD_TO_GROUP")}
+					title={t("ADD_CARD_TO_GROUP")}
+					use:icon={"plus"}
+					on:click={() => {
+						if (isCollapsed) {
+							isCollapsed = false;
+						}
+						onToggleAddToGroup(group.id);
+					}}
+				></button>
 				<button
 					class="clickable-icon"
 					aria-label={t("UNGROUP_THREAD_TOOLTIP")}
@@ -469,6 +511,7 @@
 						{onSelectCard}
 						{onContextMenuCard}
 						{getDragCardIds}
+						onAddCardBelow={onToggleAddAfterCard}
 					/>
 					{#if index === group.cards.length - 1 && cardDropIndex === group.cards.length}
 						<div
@@ -479,6 +522,13 @@
 						></div>
 					{/if}
 				</div>
+				{#if inlineAddTarget?.kind === "after-card" && inlineAddTarget.cardId === card.id}
+					<InlineCardComposer
+						{app}
+						onSubmit={(content) => store.addCardAfter(card.id, content)}
+						onCancel={onCancelInlineAdd}
+					/>
+				{/if}
 			{/each}
 
 			{#if group.cards.length === 0}
@@ -494,6 +544,14 @@
 					{/if}
 					{t("DROP_CARDS_HERE")}
 				</div>
+			{/if}
+
+			{#if isAddingToGroupEnd}
+				<InlineCardComposer
+					{app}
+					onSubmit={(content) => store.addCardToGroup(group.id, content)}
+					onCancel={onCancelInlineAdd}
+				/>
 			{/if}
 		</div>
 	{:else if cardDropIndex !== null}

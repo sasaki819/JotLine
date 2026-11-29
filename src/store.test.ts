@@ -179,7 +179,8 @@ describe("JotStore undo / redo", () => {
 
 	const operations: Array<[string, (store: JotStore) => Promise<unknown>]> = [
 		["addCard", (s) => s.addCard("New card")],
-		["replyToCard", (s) => s.replyToCard(ids(s).a, "Reply")],
+		["addCardToGroup", (s) => s.addCardToGroup(ids(s).topicId, "In topic")],
+		["addCardAfter", (s) => s.addCardAfter(ids(s).a, "Below A")],
 		["updateCard", (s) => s.updateCard(ids(s).a, "Card A edited")],
 		["splitCard", (s) => s.splitCard(ids(s).a, "Card", " A")],
 		["deleteCard", (s) => s.deleteCard(ids(s).b)],
@@ -624,7 +625,7 @@ describe("JotStore empty unclassified group cleanup", () => {
 	const shapeOf = (doc: { groups: { name: string; cards: { content: string }[] }[] }) =>
 		doc.groups.map((g) => ({ name: g.name, cards: g.cards.map((c) => c.content) }));
 
-	it("cleans up emptied unclassified groups on deleteCard, deleteMultipleCards, replyToCard, and reorderCard and matches reload", async () => {
+	it("cleans up emptied unclassified groups on deleteCard, deleteMultipleCards, and reorderCard and matches reload", async () => {
 		// deleteCard
 		const s1 = await createStore("<!-- group -->\n<!-- card -->\nU1\n\n<!-- group: Alpha -->\n<!-- card -->\nA1\n");
 		const u1 = docOf(s1.store).groups[0].cards[0].id;
@@ -637,14 +638,6 @@ describe("JotStore empty unclassified group cleanup", () => {
 		await s2.store.deleteMultipleCards([docOf(s2.store).groups[0].cards[0].id]);
 		expect(shapeOf(docOf(s2.store))).toEqual([{ name: "Alpha", cards: ["A1"] }]);
 		expect(shapeOf(parseJotDocument(s2.fake.getContent()))).toEqual(shapeOf(docOf(s2.store)));
-
-		// replyToCard on sole unclassified card
-		const s3 = await createStore("<!-- group -->\n<!-- card -->\nU1\n");
-		await s3.store.replyToCard(docOf(s3.store).groups[0].cards[0].id, "Reply");
-		expect(docOf(s3.store).groups).toHaveLength(1);
-		expect(docOf(s3.store).groups[0].name).not.toBe("");
-		expect(docOf(s3.store).groups[0].cards.map((c) => c.content)).toEqual(["U1", "Reply"]);
-		expect(shapeOf(parseJotDocument(s3.fake.getContent()))).toEqual(shapeOf(docOf(s3.store)));
 
 		// reorderCard moving sole unclassified card into named group
 		const s4 = await createStore("<!-- group -->\n<!-- card -->\nU1\n\n<!-- group: Alpha -->\n<!-- card -->\nA1\n");
@@ -728,5 +721,81 @@ describe("JotStore reorderCard slot parity", () => {
 		expect(groups[0].name).toBe("Solo");
 		expect(groups[0].cards.map((c) => c.content)).toEqual(["Only"]);
 		expect(get(store.historyState).canUndo).toBe(false);
+	});
+});
+
+describe("JotStore addCardToGroup and addCardAfter", () => {
+	const shapeOf = (doc: { groups: { name: string; cards: { content: string }[] }[] }) =>
+		doc.groups.map((g) => ({ name: g.name, cards: g.cards.map((c) => c.content) }));
+
+	it("adds a card to the tail of a named group (including empty named groups) and matches reload", async () => {
+		const { store, fake } = await createStore(
+			"<!-- group: Alpha -->\n<!-- card -->\nA1\n\n<!-- group: Empty -->\n\n<!-- group: Beta -->\n<!-- card -->\nB1\n"
+		);
+		const alphaId = docOf(store).groups[0].id;
+		const emptyId = docOf(store).groups[1].id;
+
+		expect(await store.addCardToGroup(alphaId, "  A2  ")).toBe(true);
+		expect(await store.addCardToGroup(emptyId, "E1")).toBe(true);
+
+		expect(shapeOf(docOf(store))).toEqual([
+			{ name: "Alpha", cards: ["A1", "A2"] },
+			{ name: "Empty", cards: ["E1"] },
+			{ name: "Beta", cards: ["B1"] },
+		]);
+		expect(shapeOf(parseJotDocument(fake.getContent()))).toEqual(shapeOf(docOf(store)));
+	});
+
+	it("inserts a card directly below a named or unclassified card without changing group membership", async () => {
+		const { store, fake } = await createStore(
+			"<!-- group -->\n<!-- card -->\nU1\n\n<!-- card -->\nU2\n\n<!-- group: Alpha -->\n<!-- card -->\nA1\n\n<!-- card -->\nA2\n"
+		);
+		const u1Id = docOf(store).groups[0].cards[0].id;
+		const a1Id = docOf(store).groups[1].cards[0].id;
+
+		expect(await store.addCardAfter(u1Id, "U1-below")).toBe(true);
+		expect(await store.addCardAfter(a1Id, "A1-below")).toBe(true);
+
+		expect(shapeOf(docOf(store))).toEqual([
+			{ name: "", cards: ["U1", "U1-below", "U2"] },
+			{ name: "Alpha", cards: ["A1", "A1-below", "A2"] },
+		]);
+		expect(shapeOf(parseJotDocument(fake.getContent()))).toEqual(shapeOf(docOf(store)));
+	});
+
+	it("returns false without modifying file or history on blank content or missing target", async () => {
+		const { store, fake } = await createStore();
+		const before = fake.getContent();
+		const { a, topicId } = ids(store);
+
+		expect(await store.addCardToGroup(topicId, "   ")).toBe(false);
+		expect(await store.addCardToGroup("missing-group", "Hello")).toBe(false);
+		expect(await store.addCardAfter(a, "")).toBe(false);
+		expect(await store.addCardAfter("missing-card", "Hello")).toBe(false);
+
+		expect(fake.getContent()).toBe(before);
+		expect(get(store.historyState)).toEqual({ canUndo: false, canRedo: false });
+	});
+
+	it("rolls back state and history when save fails on addCardToGroup or addCardAfter", async () => {
+		const s1 = await createStore();
+		const before1 = s1.fake.getContent();
+		const topicId = ids(s1.store).topicId;
+		vi.spyOn(s1.fake.vault, "modify").mockRejectedValueOnce(new Error("disk full"));
+
+		expect(await s1.store.addCardToGroup(topicId, "Will fail")).toBe(false);
+		expect(s1.fake.getContent()).toBe(before1);
+		expect(shapeOf(docOf(s1.store))).toEqual(shapeOf(parseJotDocument(before1)));
+		expect(get(s1.store.historyState)).toEqual({ canUndo: false, canRedo: false });
+
+		const s2 = await createStore();
+		const before2 = s2.fake.getContent();
+		const cardA = ids(s2.store).a;
+		vi.spyOn(s2.fake.vault, "modify").mockRejectedValueOnce(new Error("disk full"));
+
+		expect(await s2.store.addCardAfter(cardA, "Will fail")).toBe(false);
+		expect(s2.fake.getContent()).toBe(before2);
+		expect(shapeOf(docOf(s2.store))).toEqual(shapeOf(parseJotDocument(before2)));
+		expect(get(s2.store.historyState)).toEqual({ canUndo: false, canRedo: false });
 	});
 });

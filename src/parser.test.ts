@@ -24,6 +24,7 @@ import {
 	deleteGroupDoc,
 	moveCardInDoc,
 	insertCardsInDoc,
+	insertCardAfterInDoc,
 	insertGroupAfterInDoc,
 	removeCardsFromDoc,
 } from "./parser";
@@ -708,5 +709,73 @@ describe("Empty unclassified group cleanup", () => {
 		const doc4 = parseJotDocument("");
 		expect(insertGroupAfterInDoc(doc4, doc4.groups[0].id, "Imported", ["X"])).toBe(true);
 		expect(shape(doc4)).toEqual([{ name: "Imported", cards: ["X"] }]);
+	});
+});
+
+describe("insertCardAfterInDoc", () => {
+	const shape = (doc: { groups: { name: string; cards: { content: string }[] }[] }) =>
+		doc.groups.map((g) => ({ name: g.name, cards: g.cards.map((c) => c.content) }));
+
+	it("inserts a card right after head, middle, or tail card in a named group", () => {
+		const doc = {
+			groups: [
+				{
+					id: "g1",
+					name: "Topic",
+					cards: [
+						{ id: "c1", content: "A" },
+						{ id: "c2", content: "B" },
+					],
+				},
+			],
+		};
+
+		expect(insertCardAfterInDoc(doc, "c1", "  A-next  ")).toBe(true);
+		expect(shape(doc)).toEqual([{ name: "Topic", cards: ["A", "A-next", "B"] }]);
+
+		expect(insertCardAfterInDoc(doc, "c2", "B-next")).toBe(true);
+		expect(shape(doc)).toEqual([{ name: "Topic", cards: ["A", "A-next", "B", "B-next"] }]);
+		expect(shape(parseJotDocument(serializeJotDocument(doc)))).toEqual(shape(doc));
+	});
+
+	it("inserts a card right after an unclassified card without creating a named thread", () => {
+		const doc = {
+			groups: [
+				{
+					id: "g0",
+					name: "",
+					cards: [
+						{ id: "u1", content: "U1" },
+						{ id: "u2", content: "U2" },
+					],
+				},
+				{
+					id: "g1",
+					name: "Alpha",
+					cards: [{ id: "a1", content: "A1" }],
+				},
+			],
+		};
+
+		expect(insertCardAfterInDoc(doc, "u1", "U1-below")).toBe(true);
+		expect(shape(doc)).toEqual([
+			{ name: "", cards: ["U1", "U1-below", "U2"] },
+			{ name: "Alpha", cards: ["A1"] },
+		]);
+		expect(shape(parseJotDocument(serializeJotDocument(doc)))).toEqual(shape(doc));
+	});
+
+	it("returns false without mutating when content is blank or target card is missing", () => {
+		const doc = {
+			groups: [
+				{ id: "g1", name: "Topic", cards: [{ id: "c1", content: "A" }] },
+			],
+		};
+		const snapshot = structuredClone(doc);
+
+		expect(insertCardAfterInDoc(doc, "c1", "")).toBe(false);
+		expect(insertCardAfterInDoc(doc, "c1", "   \n\t  ")).toBe(false);
+		expect(insertCardAfterInDoc(doc, "missing", "Hello")).toBe(false);
+		expect(doc).toEqual(snapshot);
 	});
 });

@@ -56,3 +56,11 @@ export const DEFAULT_SETTINGS: JotLineSettings = {
 	autoCreateScratchpad: true,
 };
 
+/**
+ * グループ内またはカード直下のインライン追加コンポーザーの表示ターゲット。
+ * 同時に最大1箇所のみ開く。
+ */
+export type InlineAddTarget =
+	| { kind: "group-end"; groupId: string }
+	| { kind: "after-card"; cardId: string }
+	| null;

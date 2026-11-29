@@ -33,6 +33,7 @@ const ja: typeof en = {
 	MENU_COPY_MULTI: (count: number) => `選択した${count}枚をMarkdownコピー`,
 	MENU_DELETE_MULTI: (count: number) => `選択した${count}枚を削除`,
 	MENU_CLEAR_SELECTION: "選択を解除",
+	MENU_CARD_ADD_BELOW: "下にカードを追加",
 	MENU_CARD_GROUP: "このカードをグループ化",
 	MENU_CARD_UNGROUP: "グループ化を解除（未分類に戻す）",
 	MENU_CARD_COPY: "Markdownとしてコピー",
@@ -45,6 +46,7 @@ const ja: typeof en = {
 	DOUBLE_CLICK_TO_RENAME: "ダブルクリックで名前変更",
 	SAVE: "保存",
 	CANCEL: "キャンセル",
+	ADD_CARD_TO_GROUP: "このグループにカードを追加",
 	UNGROUP_THREAD_TOOLTIP: "グループ化を解除（未分類に戻す）",
 	COPY_THREAD_TOOLTIP: "スレッドをMarkdownとしてコピー",
 	DELETE_THREAD_TOOLTIP: "グループを削除（所属カードもすべて削除）",
@@ -55,17 +57,17 @@ const ja: typeof en = {
 	MOVE_UP: "上へ移動",
 	MOVE_DOWN: "下へ移動",
 	MERGE_UP: "上のカードと統合",
-	REPLY_THREAD: "返信してスレッド化",
+	ADD_CARD_BELOW: "下にカードを追加",
 	EDIT_CARD: "編集",
 	COPY_CARD: "Markdownとしてコピー",
 	DELETE_CARD: "カードを削除",
 
-	// Inline Edit & Reply
+	// Inline Edit & Add
 	SPLIT_CARD: "カーソル位置で分割",
 	SAVE_EDIT: "保存 (Ctrl/Cmd+Enter)",
 	CANCEL_EDIT: "キャンセル (Esc)",
-	REPLY_PLACEHOLDER: "返信を入力... (Enterで送信)",
-	REPLY_SEND: "返信",
+	INLINE_ADD_PLACEHOLDER: "新しいカードを入力... (Enterで追加、Shift+Enterで改行)",
+	ADD_CARD_SUBMIT: "追加",
 
 	// Input Bar
 	INPUT_PLACEHOLDER: "メモを入力... (Enterで送信、Shift+Enterで改行)",

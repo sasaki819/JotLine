@@ -31,6 +31,7 @@ export default {
 	MENU_COPY_MULTI: (count: number) => `Copy ${count} selected cards`,
 	MENU_DELETE_MULTI: (count: number) => `Delete ${count} selected cards`,
 	MENU_CLEAR_SELECTION: "Clear selection",
+	MENU_CARD_ADD_BELOW: "Add card below",
 	MENU_CARD_GROUP: "Group this card",
 	MENU_CARD_UNGROUP: "Ungroup (move to unclassified)",
 	MENU_CARD_COPY: "Copy as Markdown",
@@ -43,6 +44,7 @@ export default {
 	DOUBLE_CLICK_TO_RENAME: "Double-click to rename",
 	SAVE: "Save",
 	CANCEL: "Cancel",
+	ADD_CARD_TO_GROUP: "Add card to group",
 	UNGROUP_THREAD_TOOLTIP: "Ungroup thread (move to unclassified)",
 	COPY_THREAD_TOOLTIP: "Copy thread as Markdown",
 	DELETE_THREAD_TOOLTIP: "Delete group and all its cards",
@@ -53,17 +55,17 @@ export default {
 	MOVE_UP: "Move up",
 	MOVE_DOWN: "Move down",
 	MERGE_UP: "Merge with card above",
-	REPLY_THREAD: "Reply in thread",
+	ADD_CARD_BELOW: "Add card below",
 	EDIT_CARD: "Edit card",
 	COPY_CARD: "Copy as Markdown",
 	DELETE_CARD: "Delete card",
 
-	// Inline Edit & Reply
+	// Inline Edit & Add
 	SPLIT_CARD: "Split at cursor",
 	SAVE_EDIT: "Save (Ctrl/Cmd+Enter)",
 	CANCEL_EDIT: "Cancel (Esc)",
-	REPLY_PLACEHOLDER: "Reply in thread... (Enter to send)",
-	REPLY_SEND: "Reply",
+	INLINE_ADD_PLACEHOLDER: "Type a new card... (Enter to add, Shift+Enter for new line)",
+	ADD_CARD_SUBMIT: "Add",
 
 	// Input Bar
 	INPUT_PLACEHOLDER: "Type a memo... (Enter to send, Shift+Enter for new line)",
