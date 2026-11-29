@@ -89,11 +89,16 @@ JotLine requires Obsidian **1.1.0** or later. You need two files, `main.js` and 
 
 #### Option A: Download from Releases (recommended)
 
-Download `main.js` and `manifest.json` from the latest release on the **[Releases page](https://gitlab.sasaki819.mydns.jp/open/jotline/-/releases)** (listed under the release's assets).
+Download `main.js` and `manifest.json` from the latest release on either **[GitHub Releases](https://github.com/sasaki819/JotLine/releases)** or **[GitLab Releases](https://gitlab.sasaki819.mydns.jp/open/jotline/-/releases)** (listed under the release's assets).
 
 You can also download the files of a specific version directly (replace `vX.Y.Z` with the version, e.g. `v1.0.0`):
 
 ```text
+# GitHub Releases
+https://github.com/sasaki819/JotLine/releases/download/vX.Y.Z/main.js
+https://github.com/sasaki819/JotLine/releases/download/vX.Y.Z/manifest.json
+
+# GitLab Releases
 https://gitlab.sasaki819.mydns.jp/open/jotline/-/releases/vX.Y.Z/downloads/main.js
 https://gitlab.sasaki819.mydns.jp/open/jotline/-/releases/vX.Y.Z/downloads/manifest.json
 ```
@@ -196,7 +201,7 @@ GitLab CI runs AIco diagnostics (`aico_doctor`), the tests, the type check, and 
 
 ### 🚢 Releasing
 
-Releases are created by GitLab CI when a version tag (`vX.Y.Z`) is pushed. The files are uploaded to the project's Generic Package Registry (package `jotline`) and attached to the release, and the release notes are taken from `CHANGELOG.md`.
+Releases are created by GitLab CI when a version tag (`vX.Y.Z`) is pushed, and the mirrored repository on GitHub (`https://github.com/sasaki819/JotLine`) also creates a matching GitHub Release via GitHub Actions (`.github/workflows/release.yml`). On GitLab, the files are uploaded to the project's Generic Package Registry (package `jotline`) and attached to the release; on GitHub, `main.js` and `manifest.json` are attached directly as release assets. In both places, the release notes are taken from `CHANGELOG.md`.
 
 1. Update `version` in both `manifest.json` and `package.json` to the new version (`X.Y.Z`).
 2. Add a section for the version to `CHANGELOG.md` with the release date: `## [X.Y.Z] - YYYY-MM-DD`. This section becomes the release notes.
@@ -211,7 +216,9 @@ Releases are created by GitLab CI when a version tag (`vX.Y.Z`) is pushed. The f
    git push origin vX.Y.Z
    ```
 
-The release pipeline fails (and no release is created) if the tag does not match the `version` in `manifest.json` / `package.json`, or if `CHANGELOG.md` has no section for the version. Tags that are not in the `vX.Y.Z` form only run the checks and the build.
+The release pipeline fails (and no release is created) if the tag does not match the `version` in `manifest.json` / `package.json`, or if `CHANGELOG.md` has no section for the version. Tags that are not in the `vX.Y.Z` form only run the checks and the build on GitLab CI and do not publish a release.
+
+To create a GitHub Release retroactively for an existing mirrored tag (e.g. `v1.0.0`), run the **Release** workflow manually via GitHub Actions (`workflow_dispatch`) and pass the tag name.
 
 ---
 
