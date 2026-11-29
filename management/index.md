@@ -10,7 +10,7 @@
 | :--- | :--- | :--- |
 | 議事録 | active: 0 / closed: 0 | [02.discussions/index.md](02.discussions/index.md) |
 | ADR | accepted: 3 / open: 0 / その他: 0 | [03.adr/index.md](03.adr/index.md) |
-| チケット | active: 1 / closed: 4 | [04.tickets/index.md](04.tickets/index.md) |
+| チケット | active: 0 / closed: 5 | [04.tickets/index.md](04.tickets/index.md) |
 | Runbook | 0件 | [05.runbooks/index.md](05.runbooks/index.md) |
 
 <!-- AICO:AUTO:END:summary -->
@@ -19,8 +19,6 @@
 
 <!-- AICO:AUTO:BEGIN:active-tickets -->
 
-| ID | タイトル | 状態 | フェーズ | 作業ブランチ | 更新日時 |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| [20261104-221109-ticket-add-card-within-group](04.tickets/20261104-221109-ticket-add-card-within-group/index.md) | グループ内の任意の位置にカードを直接追加する | open | drafting / working | feature/20261104-221109-ticket-add-card-within-group | 2026-11-04 22:11:09 |
+該当する記録はない。
 
 <!-- AICO:AUTO:END:active-tickets -->
