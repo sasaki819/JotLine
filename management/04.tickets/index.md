@@ -4,7 +4,9 @@
 
 ## 進行中（active）
 
-該当する記録はない。
+| ID | タイトル | 状態 | フェーズ | 作業ブランチ | 親チケット | 更新日時 |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| [20261129-220041-ticket-github-release-workflow](20261129-220041-ticket-github-release-workflow/index.md) | GitHub側でバージョンタグによるリリース作成とアーティファクト公開を自動化する | open | drafting / working | feature/20261129-220041-ticket-github-release-workflow | - | 2026-11-29 22:01:00 |
 
 ## 完了・中止（closed）
 
