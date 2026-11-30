@@ -13,7 +13,7 @@ Inspired by conversational chat apps (LINE, Slack), JotLine allows you to rapidl
 - 💬 **Chat-Style Quick Capture**: A persistent bottom input bar designed for instantaneous idea capture without interrupting your workflow.
 - 📐 **Resizable Input Area**: Drag the top handle of the input bar vertically to expand or shrink input height (40px–400px). Double-click the handle to reset to default.
 - 🧵 **Thread Grouping, Inline Add & Accordion**: Group selected cards into named threads (`<!-- group: YYYYMMDD-HHmmss -->`), add new cards directly to a group tail (`+` in the thread header) or immediately below any card (`+` on the card or right-click **Add card below**), and expand or collapse entire thread groups with the accordion chevron toggle (`chevron-down` / `chevron-right`).
-- 🖱️ **Reordering & Positioning**: Reorder cards within threads using click action buttons (`arrow-up` / `arrow-down`), or drag-and-drop cards between threads with intuitive handles (`⠿`).
+- 🖱️ **Reordering & Positioning**: Reorder cards within threads using click action buttons (`arrow-up` / `arrow-down`), or drag-and-drop cards between threads with intuitive handles (`⠿`) and real-time drop-position previews (insertion lines and empty-group / collapsed-thread highlights).
 - 🔀 **Drag & Drop Between JotLine and Notes**: Move cards, multi-selected cards, or whole threads (drag the thread header) from JotLine into any note in the editor, and drag selected text from a note into JotLine to turn it into a card. Also works between JotLine views of different files.
   - A normal drop **moves** (the original is removed); hold `Ctrl` (Windows / Linux) or `Option` (macOS) while dropping to **copy** instead.
   - Dropping into the JotLine input bar inserts the text there.
@@ -33,11 +33,11 @@ Inspired by conversational chat apps (LINE, Slack), JotLine allows you to rapidl
     - 📂➖ **Ungroup (`folder-minus`)**: Release cards back to the unclassified timeline.
     - 📋 **Copy (`copy`)**: Export selected cards as pure Markdown.
     - 🗑️ **Delete (`trash`)**: Batch delete selected cards.
-  - Right-click context menu support for all bulk actions.
+  - Right-click context menu support for single or multi-selected cards, including **Send to group** (move cards to the end of an existing named group or ungroup them while preserving card selection).
 - 🏷️ **Thread Header Management**:
   - Add a new card to the end of the thread (`+`, auto-expands if collapsed).
   - Toggle accordion collapse / expand (`chevron-down` / `chevron-right`).
-  - Rename thread title in place (double-click title or click ✏️).
+  - Rename thread title in place (double-click title or click ✏️; auto-selects the text, saves on `Enter` or blur, and cancels on `Esc`).
   - Copy thread contents as Markdown (`copy`).
   - Dissolve thread back to unclassified cards (`folder-minus`).
   - Delete entire thread and its cards (`trash`).
@@ -160,6 +160,7 @@ Your Vault/
 | **Add Card Below** | Click `+` on a card or right-click → **Add card below**, then `Enter` to add (`Shift + Enter` for newline, `Esc` to cancel) |
 | **Autocomplete Internal Link** | Type `[[` in input bar, inline card add box, or edit box, use `↑`/`↓` and `Enter` / `Tab` |
 | **Multi-Select Cards** | `Shift + Click` (range) or `Cmd/Ctrl + Click` (toggle) |
+| **Send Cards to Group** | Right-click card(s) → **Send to group** → choose target group or **Ungroup** (selection is preserved) |
 | **Inline Edit Card** | Double-click card or click ✏️ |
 | **Save Inline Edit** | `Cmd/Ctrl + Enter` |
 | **Split Card** | In edit mode, place cursor and click `✂️ Split at cursor` |
