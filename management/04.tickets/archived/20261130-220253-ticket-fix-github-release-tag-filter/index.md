@@ -67,4 +67,4 @@ adrs: []
 ## 親子チケット・関連
 
 * 関連チケット：[GitHub側でバージョンタグによるリリース作成とアーティファクト公開を自動化する](../20261129-220041-ticket-github-release-workflow/index.md)
-* 関連設計書：[ビルド・CI・リリース設計書](../../../docs/architecture/05.Build-and-Release.md)
+* 関連設計書：[ビルド・CI・リリース設計書](../../../../docs/architecture/05.Build-and-Release.md)

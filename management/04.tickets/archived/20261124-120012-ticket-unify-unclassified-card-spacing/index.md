@@ -66,4 +66,4 @@ adrs: []
 ## 親子チケット・関連
 
 * 旧管理番号: Item 0012（元ファイル: `backlog/items/0012-unify-unclassified-card-spacing.md`）
-* 発見契機チケット: [20261104-221107-ticket-send-cards-to-group](../archived/20261104-221107-ticket-send-cards-to-group/index.md)
+* 発見契機チケット: [20261104-221107-ticket-send-cards-to-group](../20261104-221107-ticket-send-cards-to-group/index.md)

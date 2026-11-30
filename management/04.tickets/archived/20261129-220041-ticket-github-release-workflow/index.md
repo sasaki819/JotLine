@@ -68,5 +68,5 @@ GitLab から GitHub（`https://github.com/sasaki819/JotLine.git`）へリポジ
 ## 親子チケット・関連
 
 * 対象ミラー先リポジトリ：`https://github.com/sasaki819/JotLine.git`
-* 関連設計書：[ビルド・CI・リリース設計書](../../../docs/architecture/05.Build-and-Release.md)
+* 関連設計書：[ビルド・CI・リリース設計書](../../../../docs/architecture/05.Build-and-Release.md)
 * 既存実装：`.gitlab-ci.yml`・`scripts/release.mjs`・`scripts/release-lib.mjs`

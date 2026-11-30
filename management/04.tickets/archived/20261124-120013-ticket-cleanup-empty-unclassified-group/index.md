@@ -71,4 +71,4 @@ adrs: []
 ## 親子チケット・関連
 
 * 旧管理番号: Item 0013（元ファイル: `backlog/items/0013-cleanup-empty-unclassified-group.md`）
-* 発見契機チケット: [20261104-221107-ticket-send-cards-to-group](../archived/20261104-221107-ticket-send-cards-to-group/index.md)
+* 発見契機チケット: [20261104-221107-ticket-send-cards-to-group](../20261104-221107-ticket-send-cards-to-group/index.md)
