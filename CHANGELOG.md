@@ -6,6 +6,30 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Each release section (`## [X.Y.Z] - YYYY-MM-DD`) is used as the release notes on GitLab Releases and GitHub Releases.
 
+## [1.1.0] - 2026-11-30
+
+### Added
+
+- Inline card creation: click `+` in a thread header to add a card to the end of that group (auto-expanding collapsed threads), or click `+` on a card / choose **Add card below** from the card context menu to insert a card directly below it. Supports `[[` internal link autocomplete, `Enter` to submit, `Shift + Enter` for a newline, and `Esc` to cancel.
+- Send cards to group: right-click a card (or multi-selected cards) and use the **Send to group** menu to move cards to the end of an existing named group or ungroup them.
+- Drag-and-drop position preview: displays a real-time drop indicator (insertion line, empty-group highlight, or collapsed-thread highlight) while dragging cards or threads within a view or across views.
+- Automated GitHub Releases workflow (`.github/workflows/release.yml`) that publishes `main.js` and `manifest.json` on version tags (`vX.Y.Z`) and supports retroactive releases via `workflow_dispatch`.
+
+### Changed
+
+- New cards sent from the main input bar are now always appended at the end of the file (creating or reusing the trailing ungrouped section).
+- Thread rename editing now auto-focuses and selects the existing name on start, confirms on `Enter` or blur (ignoring IME composition), and cancels on `Escape`, replacing the inline save / cancel buttons.
+- Card selection is now preserved after moving cards to a group or ungrouping them, making consecutive operations easier.
+
+### Removed
+
+- Legacy card **Reply** action (which simultaneously created a new thread and appended a card when used on an ungrouped card) has been removed in favor of the unified **Add card below** (`+`) flow.
+
+### Fixed
+
+- Automatically clean up empty ungrouped sections so unused drop zones are no longer left behind when cards are moved, deleted, or ungrouped.
+- Unified vertical spacing between cards across consecutive ungrouped sections.
+
 ## [1.0.0] - 2026-10-22
 
 First release.
