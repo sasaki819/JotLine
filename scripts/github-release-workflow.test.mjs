@@ -53,10 +53,18 @@ describe(".github/workflows/release.yml", () => {
 	it("configures tag push triggers, workflow_dispatch, least-privilege permissions, and concurrency", async () => {
 		const yaml = await readFile(WORKFLOW_PATH, "utf-8");
 
-		// Triggers
-		expect(yaml).toContain('      - "v[0-9]*.*.*"');
-		expect(yaml).toContain('      - "!v*-*"');
-		expect(yaml).toContain('      - "!v*+*"');
+		// Triggers (GitHub Actions glob syntax: '+' means one-or-more of preceding char)
+		const tagsMatch = yaml.match(/\n\s+tags:\r?\n((?:\s+-\s+[^\r\n]+\r?\n?)+)/);
+		expect(tagsMatch).not.toBeNull();
+		const tagPatterns = tagsMatch[1]
+			.trim()
+			.split(/\r?\n/)
+			.map((line) => line.replace(/^\s*-\s*/, "").trim().replace(/^["']|["']$/g, ""));
+		expect(tagPatterns).toEqual(["v[0-9]+.[0-9]+.[0-9]+"]);
+		for (const pattern of tagPatterns) {
+			// '*+' is rejected by GitHub Actions as an invalid filter pattern
+			expect(pattern).not.toContain("*+");
+		}
 		expect(yaml).toContain("  workflow_dispatch:");
 		expect(yaml).toContain("      tag:");
 

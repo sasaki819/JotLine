@@ -218,7 +218,7 @@ Releases are created by GitLab CI when a version tag (`vX.Y.Z`) is pushed, and t
 
 The release pipeline fails (and no release is created) if the tag does not match the `version` in `manifest.json` / `package.json`, or if `CHANGELOG.md` has no section for the version. Tags that are not in the `vX.Y.Z` form only run the checks and the build on GitLab CI and do not publish a release.
 
-To create a GitHub Release retroactively for an existing mirrored tag (e.g. `v1.0.0`), run the **Release** workflow manually via GitHub Actions (`workflow_dispatch`) and pass the tag name.
+To create a GitHub Release retroactively for an existing mirrored tag (e.g. `v1.0.0`), run the **Release** workflow manually via GitHub Actions (`workflow_dispatch`) with **Use workflow from** kept on `main` (the default branch) and enter the tag name in the `tag` input field.
 
 ---
 
