@@ -4,7 +4,9 @@
 
 ## 進行中（active）
 
-該当する記録はない。
+| ID | タイトル | 状態 | フェーズ | 作業ブランチ | 親チケット | 更新日時 |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| [20261130-220253-ticket-fix-github-release-tag-filter](20261130-220253-ticket-fix-github-release-tag-filter/index.md) | GitHub Actions リリースワークフローのタグフィルタ構文エラーを修正する | open | drafting / working | feature/20261130-220253-ticket-fix-github-release-tag-filter | - | 2026-11-30 22:03:20 |
 
 ## 完了・中止（closed）
 
