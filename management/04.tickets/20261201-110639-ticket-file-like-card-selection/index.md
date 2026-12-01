@@ -1,15 +1,16 @@
 ---
 id: 20261201-110639-ticket-file-like-card-selection
 title: クリックでカードを単一選択し、Shift で選択範囲を伸縮できるようにする
-status: open
+status: in-progress
 created: 2026-12-01 11:06:39
-updated: 2026-12-01 11:06:39
-phase: drafting
+updated: 2026-12-02 02:11:31
+phase: planning
 phase_status: working
 branch: feature/20261201-110639-ticket-file-like-card-selection
 parent: null
 children: []
-discussions: [20261201-093641-discussion-file-like-card-selection]
+discussions:
+  - 20261201-093641-discussion-file-like-card-selection
 adrs: []
 ---
 
@@ -34,13 +35,13 @@ adrs: []
 
 * **任せる範囲**：カード選択と余白クリックの処理、関連する UI テスト、操作仕様書と README の更新。
 * **未決事項**：追加の仕様判断はない。
-* **着手合意**：未合意
+* **着手合意**：2026-12-02 に利用者が上記の受け入れ条件と作業範囲での着手を承認した。
 
 ## 現在地
 
-* **状況**：起票完了
+* **状況**：作業ブランチに切り替え、計画フェーズに着手した。
 * **ブロッカー（確認待ち）**：なし
-* **次に取る行動**：DoR を確認し `aico-ticket-start` で作業ブランチを作成する
+* **次に取る行動**：`aico-ticket-plan` でクリック時の選択処理と余白の判定方法を整理し、受け入れ条件ごとの検証手順を `plan.md` に記載する。
 
 ## 変更ファイル
 
