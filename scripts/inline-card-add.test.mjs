@@ -528,14 +528,16 @@ export class Menu {
 		u1Card.dispatchEvent(new MouseEvent("click", { bubbles: true, ctrlKey: true }));
 		await tick();
 		expect(document.querySelectorAll(".jotline-card.is-selected")).toHaveLength(1);
-		expect(document.querySelector(".jotline-selection-bar")).not.toBeNull();
+		const bar = document.querySelector('.jotline-selection-bar[aria-hidden="false"]');
+		expect(bar.inert).toBe(false);
 
 		const a1Card = findCardEl("A1");
 		a1Card.querySelector(".jotline-card-actions button[data-icon='plus']").click();
 		await tick();
 
 		expect(document.querySelectorAll(".jotline-card.is-selected")).toHaveLength(0);
-		expect(document.querySelector(".jotline-selection-bar")).toBeNull();
+		expect(document.querySelector('.jotline-selection-bar[aria-hidden="true"]')).toBe(bar);
+		expect(bar.inert).toBe(true);
 		expect(document.querySelector(".jotline-inline-add-textarea")).not.toBeNull();
 	});
 
