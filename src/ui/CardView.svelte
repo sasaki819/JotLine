@@ -134,6 +134,32 @@
 		renderMarkdown();
 	}
 
+	function isCardSurface(event: MouseEvent) {
+		const target = event.target as Element;
+		return event.button === 0 && !event.defaultPrevented && !target.closest(
+			"a, button, input, label, textarea, select, summary, [contenteditable]:not([contenteditable=false]), .jotline-edit-container, .jotline-drag-handle"
+		);
+	}
+
+	function handleMouseDown(event: MouseEvent) {
+		if (event.shiftKey && isCardSurface(event)) {
+			// Shift でカードの範囲を選ぶとき、ブラウザが同時に本文の選択を伸ばすのを防ぐ。
+			event.preventDefault();
+			(event.currentTarget as HTMLElement).focus({ preventScroll: true });
+		}
+	}
+
+	function handleClick(event: MouseEvent) {
+		if (!isCardSurface(event)) return;
+		const selection = markdownContainer?.ownerDocument.getSelection();
+		if (
+			!event.shiftKey && !event.ctrlKey && !event.metaKey &&
+			selection && !selection.isCollapsed &&
+			markdownContainer.contains(event.target as Node) && markdownContainer.contains(selection.focusNode)
+		) return;
+		onSelectCard(card.id, event);
+	}
+
 	/** 編集モードの開始 */
 	function startEdit() {
 		editContent = card.content;
@@ -252,10 +278,12 @@
 	class="jotline-card {isSelected ? 'is-selected' : ''} {isDragging ? 'is-dragging' : ''}"
 	role="article"
 	aria-label="Note card"
+	tabindex="-1"
 	draggable={!isEditing}
 	on:dragstart={handleDragStart}
 	on:dragend={endDrag}
-	on:click={(e) => onSelectCard(card.id, e)}
+	on:mousedown={handleMouseDown}
+	on:click={handleClick}
 	on:contextmenu={(e) => onContextMenuCard(card.id, e)}
 >
 	<div class="jotline-card-header">
@@ -372,7 +400,7 @@
 		<div
 			class="jotline-card-content markdown-rendered"
 			bind:this={markdownContainer}
-			on:dblclick={startEdit}
+			on:dblclick={(event) => { if (isCardSurface(event)) startEdit(); }}
 		></div>
 	{/if}
 
