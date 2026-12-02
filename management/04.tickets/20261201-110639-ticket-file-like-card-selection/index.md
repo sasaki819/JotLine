@@ -3,9 +3,9 @@ id: 20261201-110639-ticket-file-like-card-selection
 title: クリックでカードを単一選択し、Shift で選択範囲を伸縮できるようにする
 status: in-progress
 created: 2026-12-01 11:06:39
-updated: 2026-12-02 12:31:58
+updated: 2026-12-02 17:55:03
 phase: implementation
-phase_status: working
+phase_status: triaging
 branch: feature/20261201-110639-ticket-file-like-card-selection
 parent: null
 children: []
@@ -39,9 +39,9 @@ adrs: []
 
 ## 現在地
 
-* **状況**：2026-12-02 に承認された[作業計画](plan.md)の設計・実装・自動テストが完了した。
-* **ブロッカー（確認待ち）**：なし
-* **次に取る行動**：実装の独立レビューまたは Obsidian での操作確認に進む。
+* **状況**：実装の[独立レビュー（第1回）](review/index.md)が完了し、高さの低いビューで送信ボタンが隠れる問題を1件記録した。
+* **ブロッカー（確認待ち）**：[レビュー指摘](review/findings/implementation-round1-001-compact-send-button-clipped.md)の採否。
+* **次に取る行動**：採否を記録する。採用する場合は修正し、送信ボタンのクリックと末尾カードのダブルクリック編集を同じ画面サイズで再確認する。
 
 ## 変更ファイル
 
