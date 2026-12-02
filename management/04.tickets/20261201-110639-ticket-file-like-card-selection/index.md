@@ -3,9 +3,9 @@ id: 20261201-110639-ticket-file-like-card-selection
 title: クリックでカードを単一選択し、Shift で選択範囲を伸縮できるようにする
 status: in-progress
 created: 2026-12-01 11:06:39
-updated: 2026-12-02 17:55:03
+updated: 2026-12-03 00:09:04
 phase: implementation
-phase_status: triaging
+phase_status: re-reviewing
 branch: feature/20261201-110639-ticket-file-like-card-selection
 parent: null
 children: []
@@ -39,9 +39,8 @@ adrs: []
 
 ## 現在地
 
-* **状況**：実装の[独立レビュー（第1回）](review/index.md)が完了し、高さの低いビューで送信ボタンが隠れる問題を1件記録した。
-* **ブロッカー（確認待ち）**：[レビュー指摘](review/findings/implementation-round1-001-compact-send-button-clipped.md)の採否。
-* **次に取る行動**：採否を記録する。採用する場合は修正し、送信ボタンのクリックと末尾カードのダブルクリック編集を同じ画面サイズで再確認する。
+* [独立再確認](review/index.md)で、採用した[送信ボタンの指摘](review/findings/implementation-round1-001-compact-send-button-clipped.md)の解消を確認した。差し戻し・新規指摘はいずれも0件である。
+* 次の工程はチケットの完了承認である。
 
 ## 変更ファイル
 
@@ -55,6 +54,7 @@ adrs: []
 | `M` | `scripts/inline-card-add.test.mjs` |
 | `M` | `src/ui/App.svelte` |
 | `M` | `src/ui/CardView.svelte` |
+| `M` | `src/ui/InputBar.svelte` |
 
 <!-- AICO:AUTO:END:changed-files -->
 
