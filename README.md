@@ -26,8 +26,12 @@ Inspired by conversational chat apps (LINE, Slack), JotLine allows you to rapidl
 - ✂️ **Card Split & Merge (`⬆️`)**:
   - **Split**: While editing a card, cut it into two at the cursor position (`✂️ Split at cursor`).
   - **Merge**: Merge a card with the one above (`⬆️`) with a clean single newline separation.
-- 🎯 **Multi-Select & Batch Operations**:
-  - `Shift + Click` for range selection; `Cmd/Ctrl + Click` for individual toggle selection.
+- 🎯 **Card Selection & Batch Operations**:
+  - Click a card to select it on its own and set the range anchor.
+    Use `Ctrl + Click` (`Cmd + Click` on macOS) to add or remove individual cards. Each card added this way becomes the new anchor.
+  - Use `Shift + Click` to replace the selection with the range from the anchor card to the clicked card, including cards in collapsed threads.
+    For example, click A, then `Shift + Click` D, then `Shift + Click` B to shrink the selection from A–D to A–B.
+    When no cards are selected, `Shift + Click` selects just the clicked card and sets the anchor.
   - 2-row selection action bar (shown above the input bar while cards are selected) with semantic icons and hover tooltips:
     - 📁➕ **Group (`folder-plus`)**: Bundle selected cards into a new thread.
     - 📂➖ **Ungroup (`folder-minus`)**: Release cards back to the unclassified timeline.
@@ -159,7 +163,10 @@ Your Vault/
 | **Add Card to Group** | Click `+` in a thread header (auto-expands if collapsed), then `Enter` to add (`Shift + Enter` for newline, `Esc` to cancel) |
 | **Add Card Below** | Click `+` on a card or right-click → **Add card below**, then `Enter` to add (`Shift + Enter` for newline, `Esc` to cancel) |
 | **Autocomplete Internal Link** | Type `[[` in input bar, inline card add box, or edit box, use `↑`/`↓` and `Enter` / `Tab` |
-| **Multi-Select Cards** | `Shift + Click` (range) or `Cmd/Ctrl + Click` (toggle) |
+| **Select One Card** | Click a card |
+| **Add or Remove One Card** | `Ctrl + Click` (`Cmd + Click` on macOS) |
+| **Select a Range of Cards** | `Shift + Click` to replace the selection with the range from the anchor card |
+| **Clear Card Selection** | Click a blank area in the timeline, press `Esc` in the JotLine view, or click `✕` in the selection bar |
 | **Send Cards to Group** | Right-click card(s) → **Send to group** → choose target group or **Ungroup** (selection is preserved) |
 | **Inline Edit Card** | Double-click card or click ✏️ |
 | **Save Inline Edit** | `Cmd/Ctrl + Enter` |

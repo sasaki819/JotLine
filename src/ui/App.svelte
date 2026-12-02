@@ -101,56 +101,43 @@
 		leaf.openFile(store.file);
 	}
 
-	/**
-	 * カードクリック時の選択・複数選択処理
-	 * ボタンや入力欄、編集領域内のクリックは選択処理を無視します。
-	 * 
-	 * - Shift+Click: 直前の選択カードから現在クリックしたカードまでの範囲を一括選択
-	 * - Ctrl/Cmd+Click: 選択状態の個別トグル（追加/除外）
-	 * - 単純クリック: 既に選択中の場合は選択解除
-	 * 
-	 * @param cardId クリックされたカードID
-	 * @param event マウスイベント
-	 */
+	/** カード選択はクリック成立時に更新し、ドラッグ開始時の複数選択を保つ。 */
 	function handleSelectCard(cardId: string, event: MouseEvent) {
-		const target = event.target as HTMLElement;
-		// ボタン、テキストエリア、編集コンテナ、D&Dハンドルのクリックは選択処理を無視
-		if (
-			target.closest("button") ||
-			target.closest("textarea") ||
-			target.closest("input") ||
-			target.closest(".jotline-edit-container") ||
-			target.closest(".jotline-drag-handle")
-		) {
-			return;
-		}
-
-		if (event.shiftKey && lastSelectedCardId && allCardIds.includes(lastSelectedCardId)) {
-			// Shift+Click: 連続するカード範囲を選択
-			const idx1 = allCardIds.indexOf(lastSelectedCardId);
-			const idx2 = allCardIds.indexOf(cardId);
-			const start = Math.min(idx1, idx2);
-			const end = Math.max(idx1, idx2);
-			const newSet = new Set(selectedCardIds);
-			for (let i = start; i <= end; i++) {
-				newSet.add(allCardIds[i]);
+		if (event.shiftKey) {
+			if (lastSelectedCardId !== null) {
+				const anchor = allCardIds.indexOf(lastSelectedCardId);
+				const end = allCardIds.indexOf(cardId);
+				if (anchor >= 0 && end >= 0) {
+					selectedCardIds = new Set(allCardIds.slice(Math.min(anchor, end), Math.max(anchor, end) + 1));
+					return;
+				}
 			}
-			selectedCardIds = newSet;
 		} else if (event.ctrlKey || event.metaKey) {
-			// Ctrl/Cmd+Click: 1枚ずつのトグル選択
 			const newSet = new Set(selectedCardIds);
 			if (newSet.has(cardId)) {
 				newSet.delete(cardId);
+				if (lastSelectedCardId === cardId) {
+					lastSelectedCardId = Array.from(newSet).at(-1) ?? null;
+				}
 			} else {
 				newSet.add(cardId);
+				lastSelectedCardId = cardId;
 			}
 			selectedCardIds = newSet;
-			lastSelectedCardId = cardId;
-		} else {
-			// 修飾キーなしクリック: 選択があればクリア
-			if (selectedCardIds.size > 0) {
-				clearSelection();
-			}
+			return;
+		}
+
+		selectedCardIds = new Set([cardId]);
+		lastSelectedCardId = cardId;
+	}
+
+	function handleTimelineClick(event: MouseEvent) {
+		const target = event.target as Element;
+		const isGap = target.matches(
+			".jotline-timeline, .jotline-group, .jotline-group-cards, .jotline-card-wrapper, .jotline-empty-group"
+		);
+		if (event.button === 0 && !event.defaultPrevented && isGap) {
+			clearSelection();
 		}
 	}
 
@@ -552,7 +539,8 @@
 	</div>
 
 	<!-- タイムライン領域: グループおよびカードの垂直スクロール一覧 -->
-	<div class="jotline-timeline" bind:this={timelineEl}>
+	<!-- svelte-ignore a11y-click-events-have-key-events a11y-no-static-element-interactions -->
+	<div class="jotline-timeline" bind:this={timelineEl} on:click={handleTimelineClick}>
 		{#each $doc.groups as group, groupIndex (group.id)}
 			<GroupView
 				{group}
@@ -581,9 +569,9 @@
 		{/if}
 	</div>
 
-	<!-- フローティング選択バー: カード複数選択時に下部へ浮動表示される操作パネル -->
-	{#if selectedCardIds.size > 0}
-		<div class="jotline-selection-bar">
+	<!-- 1打目でバーが現れても、末尾カードの2打目がバーのボタンに当たらないようにする。 -->
+	{#if allCardIds.length > 0}
+		<div class="jotline-selection-bar" inert={selectedCardIds.size === 0} aria-hidden={selectedCardIds.size === 0}>
 			<!-- 選択バー 1行目: 選択件数表示と閉じる(選択解除)ボタン -->
 			<div class="jotline-selection-header">
 				<span class="jotline-selection-count">
@@ -757,6 +745,10 @@
 		border-top: 1px solid var(--interactive-accent);
 		border-bottom: 1px solid var(--background-modifier-border);
 		flex-shrink: 0;
+	}
+
+	.jotline-selection-bar[aria-hidden="true"] {
+		visibility: hidden;
 	}
 
 	.jotline-selection-header {
