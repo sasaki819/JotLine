@@ -1,11 +1,11 @@
 ---
 id: 20261201-110639-ticket-file-like-card-selection
 title: クリックでカードを単一選択し、Shift で選択範囲を伸縮できるようにする
-status: in-progress
+status: done
 created: 2026-12-01 11:06:39
-updated: 2026-12-03 00:09:04
-phase: implementation
-phase_status: re-reviewing
+updated: 2026-12-03 01:30:14
+phase: closing
+phase_status: done
 branch: feature/20261201-110639-ticket-file-like-card-selection
 parent: null
 children: []
@@ -39,8 +39,8 @@ adrs: []
 
 ## 現在地
 
-* [独立再確認](review/index.md)で、採用した[送信ボタンの指摘](review/findings/implementation-round1-001-compact-send-button-clipped.md)の解消を確認した。差し戻し・新規指摘はいずれも0件である。
-* 次の工程はチケットの完了承認である。
+2026-12-03 に利用者の承認を受け、作業ブランチでチケットをクローズした。
+[独立再確認](review/index.md)で[入力欄を広げると送信ボタンが隠れる問題](review/findings/implementation-round1-001-compact-send-button-clipped.md)の解消を確認し、未解決の指摘は0件となった。
 
 ## 変更ファイル
 
@@ -60,8 +60,8 @@ adrs: []
 
 ## DoD（完了の定義）
 
-* **AC 検証結果と根拠**：7項目を自動検証した。実行環境・結果は[作業計画の検証結果](plan.md#検証結果)に記録した。
-* **未検証項目と人の判断結果**：デスクトップ・モバイルの Obsidian 実機での操作は未確認。完了承認は今後の工程で行う。
+* **AC 検証結果と根拠**：受け入れ条件7項目をすべて満たした。クローズ時に自動テスト193件、型チェック、プロダクションビルドが通過した。各操作の検証内容は[作業計画の検証結果](plan.md#検証結果)に記録した。
+* **未検証項目と人の判断結果**：利用者は自動テストと Chrome での独立再確認を根拠として、Obsidian のデスクトップ・モバイル実機での確認を待たずに完了することを承認した。
 * **プロジェクト側設計書・仕様書の更新確認**：[UI 操作仕様書](../../../docs/architecture/03.UI-UX-Specification.md)と [README](../../../README.md) を更新した。
 * **ADR の要否判断**：不要。選択はビュー内で管理し、既存の文書順・保存形式・ドラッグの受け渡し方式を利用する。
 * **関連記録への導線確認**：議事録・作業計画・操作仕様書へのリンクを確認した。
