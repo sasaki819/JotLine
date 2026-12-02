@@ -239,6 +239,27 @@ export class Menu {
 		expect(selectedCardTexts()).toEqual([]);
 	}
 
+	it("allows the composer to shrink around the reserved selection bar after a manual resize", async () => {
+		expectSelectionCleared();
+		const textarea = document.querySelector(".jotline-chat-input");
+		const handle = document.querySelector(".jotline-input-resize-handle");
+		Object.defineProperty(textarea, "offsetHeight", { value: 90 });
+		textarea.value = "sample for submit";
+		textarea.dispatchEvent(new dom.window.Event("input", { bubbles: true }));
+		await tick();
+		handle.dispatchEvent(new dom.window.MouseEvent("mousedown", { clientY: 200 }));
+		dom.window.dispatchEvent(new dom.window.MouseEvent("mousemove", { clientY: 64 }));
+		dom.window.dispatchEvent(new dom.window.MouseEvent("mouseup"));
+
+		// JSDOM exposes the applied sizing rules. The pixel bounds are checked in a browser.
+		expect(textarea.style.height).toBe("226px");
+		const inputContainer = document.querySelector(".jotline-input-container");
+		expect(dom.window.getComputedStyle(inputContainer).flexShrink).not.toBe("0");
+		expect(dom.window.getComputedStyle(textarea).maxHeight).toBe("min(100%, 400px)");
+		await click(document.querySelector(".jotline-send-btn"));
+		expect(vault.getContent()).toContain("sample for submit");
+	});
+
 	async function openContextMenu(cardText) {
 		menuState.instances = [];
 		const el = cardElByText(cardText);

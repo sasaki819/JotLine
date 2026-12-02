@@ -358,10 +358,11 @@
 		flex-direction: column;
 		background: var(--background-secondary);
 		border-top: 1px solid var(--background-modifier-border);
-		flex-shrink: 0;
+		min-height: 0;
 	}
 
 	.jotline-input-resize-handle {
+		flex-shrink: 0;
 		height: 6px;
 		width: 100%;
 		cursor: ns-resize;
@@ -394,6 +395,8 @@
 	.jotline-input-bar {
 		position: relative;
 		display: flex;
+		flex: 1 1 auto;
+		min-height: 0;
 		align-items: flex-end;
 		gap: 8px;
 		padding: 4px 12px 10px 12px;
@@ -401,9 +404,10 @@
 
 	.jotline-chat-input {
 		flex: 1;
+		box-sizing: border-box;
 		resize: vertical;
 		min-height: 38px;
-		max-height: 400px;
+		max-height: min(100%, 400px);
 		border-radius: 8px;
 		border: 1px solid var(--background-modifier-border);
 		background: var(--background-primary);
