@@ -10,7 +10,7 @@
 | :--- | :--- | :--- |
 | 議事録 | active: 0 / closed: 1 | [02.discussions/index.md](02.discussions/index.md) |
 | ADR | accepted: 3 / open: 0 / その他: 0 | [03.adr/index.md](03.adr/index.md) |
-| チケット | active: 0 / closed: 1 | [04.tickets/index.md](04.tickets/index.md) |
+| チケット | active: 1 / closed: 1 | [04.tickets/index.md](04.tickets/index.md) |
 | Runbook | 0件 | [05.runbooks/index.md](05.runbooks/index.md) |
 
 <!-- AICO:AUTO:END:summary -->
@@ -19,6 +19,8 @@
 
 <!-- AICO:AUTO:BEGIN:active-tickets -->
 
-該当する記録はない。
+| ID | タイトル | 状態 | フェーズ | 作業ブランチ | 更新日時 |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| [20261206-234813-ticket-namespaced-jotline-markers](04.tickets/20261206-234813-ticket-namespaced-jotline-markers/index.md) | カードとグループの HTML コメントを jotline 名前空間に統一する | open | drafting / working | feature/20261206-234813-ticket-namespaced-jotline-markers | 2026-12-06 23:48:13 |
 
 <!-- AICO:AUTO:END:active-tickets -->
