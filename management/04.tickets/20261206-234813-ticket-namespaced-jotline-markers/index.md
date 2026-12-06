@@ -1,10 +1,10 @@
 ---
 id: 20261206-234813-ticket-namespaced-jotline-markers
 title: カードとグループの HTML コメントを jotline 名前空間に統一する
-status: open
+status: in-progress
 created: 2026-12-06 23:48:13
-updated: 2026-12-06 23:48:13
-phase: drafting
+updated: 2026-12-06 23:50:07
+phase: planning
 phase_status: working
 branch: feature/20261206-234813-ticket-namespaced-jotline-markers
 parent: null
@@ -43,8 +43,8 @@ Vault タスク 0005 の新書式案を採用し、今回の依頼に従って�
 
 ## 現在地
 
-* **状況**：起票完了
-* **次に取る行動**：`aico-ticket-start` で作業ブランチを作成する。
+* **状況**：専用の作業ブランチで計画フェーズに着手した。
+* **次に取る行動**：[作業計画](plan.md)にグループ名のエスケープ規則、変更箇所、読み書きの検証例をまとめる。
 
 ## 変更ファイル
 
