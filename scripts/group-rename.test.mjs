@@ -50,7 +50,7 @@ describe("group rename focus and confirmation", () => {
 
 	beforeEach(async () => {
 		vault = {
-			read: vi.fn(async () => "<!-- group: Old name -->\n<!-- card -->\nContent\n"),
+			read: vi.fn(async () => "<!-- jotline:group name=\"Old name\" -->\n<!-- jotline:card -->\nContent\n"),
 			modify: vi.fn(async () => {}),
 			on: vi.fn(() => ({})),
 		};
@@ -101,7 +101,7 @@ describe("group rename focus and confirmation", () => {
 		key("Enter");
 		await tick();
 		expect(vault.modify).toHaveBeenCalledTimes(1);
-		expect(vault.modify.mock.calls[0][1]).toContain("<!-- group: Replacement -->");
+		expect(vault.modify.mock.calls[0][1]).toContain("<!-- jotline:group name=Replacement -->");
 	});
 
 	it("focuses on double-click and saves with Enter without a second click", async () => {
@@ -111,7 +111,7 @@ describe("group rename focus and confirmation", () => {
 		await tick();
 		expect(document.querySelector(".jotline-rename-input")).toBeNull();
 		expect(vault.modify).toHaveBeenCalledTimes(1);
-		expect(vault.modify.mock.calls[0][1]).toContain("<!-- group: New name -->");
+		expect(vault.modify.mock.calls[0][1]).toContain("<!-- jotline:group name=\"New name\" -->");
 	});
 
 	it("focuses from the edit button and saves when focus moves outside", async () => {

@@ -88,27 +88,27 @@ describe("App unclassified group card spacing", () => {
 	}
 
 	it("sets margin-bottom to 0px between consecutive unclassified groups while keeping named-group and card spacing", async () => {
-		const md = `<!-- group -->
-<!-- card -->
+		const md = `<!-- jotline:group -->
+<!-- jotline:card -->
 U1-A
 
-<!-- card -->
+<!-- jotline:card -->
 U1-B
 
-<!-- group -->
-<!-- card -->
+<!-- jotline:group -->
+<!-- jotline:card -->
 U2-A
 
-<!-- group -->
-<!-- card -->
+<!-- jotline:group -->
+<!-- jotline:card -->
 U3-A
 
-<!-- group: Alpha -->
-<!-- card -->
+<!-- jotline:group name=Alpha -->
+<!-- jotline:card -->
 Alpha-1
 
-<!-- group -->
-<!-- card -->
+<!-- jotline:group -->
+<!-- jotline:card -->
 U4-A
 `;
 		await mountWithMarkdown(md);
@@ -147,16 +147,16 @@ U4-A
 	});
 
 	it("updates spacing reactively when dissolving a thread creates consecutive unclassified groups", async () => {
-		const md = `<!-- group -->
-<!-- card -->
+		const md = `<!-- jotline:group -->
+<!-- jotline:card -->
 Top
 
-<!-- group: Mid -->
-<!-- card -->
+<!-- jotline:group name=Mid -->
+<!-- jotline:card -->
 Mid 1
 
-<!-- group: Last -->
-<!-- card -->
+<!-- jotline:group name=Last -->
+<!-- jotline:card -->
 Last 1
 `;
 		await mountWithMarkdown(md);
@@ -185,8 +185,8 @@ Last 1
 	});
 
 	it("does not apply compact spacing when an adjacent unclassified group is empty", async () => {
-		const md = `<!-- group -->
-<!-- card -->
+		const md = `<!-- jotline:group -->
+<!-- jotline:card -->
 Only
 `;
 		const { store } = await mountWithMarkdown(md);

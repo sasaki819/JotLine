@@ -17,18 +17,18 @@ import type { JotDocument } from "./types";
 const FILE = { path: "_jotline.md" } as TFile;
 
 /** 標準形（シリアライズ結果と一致する形）のサンプル */
-const SAMPLE = `<!-- group -->
-<!-- card -->
+const SAMPLE = `<!-- jotline:group -->
+<!-- jotline:card -->
 Card A
 
-<!-- card -->
+<!-- jotline:card -->
 Card B
 
-<!-- group: topic -->
-<!-- card -->
+<!-- jotline:group name=topic -->
+<!-- jotline:card -->
 Card C
 
-<!-- card -->
+<!-- jotline:card -->
 Card D
 `;
 
@@ -108,7 +108,7 @@ describe("JotStore addCard placement", () => {
 
 		await store.addCard("New card");
 
-		expect(fake.getContent()).toBe(`${SAMPLE}\n<!-- group -->\n<!-- card -->\nNew card\n`);
+		expect(fake.getContent()).toBe(`${SAMPLE}\n<!-- jotline:group -->\n<!-- jotline:card -->\nNew card\n`);
 		const expected = [...before, { name: "", cards: ["New card"] }];
 		expect(docOf(store).groups.map((group) => ({
 			name: group.name,
@@ -123,12 +123,12 @@ describe("JotStore addCard placement", () => {
 	});
 
 	it("creates an unclassified group after a file containing only a named group", async () => {
-		const initial = "<!-- group: topic -->\n<!-- card -->\nExisting\n";
+		const initial = "<!-- jotline:group name=topic -->\n<!-- jotline:card -->\nExisting\n";
 		const { store, fake } = await createStore(initial);
 
 		await store.addCard("New card");
 
-		expect(fake.getContent()).toBe(`${initial}\n<!-- group -->\n<!-- card -->\nNew card\n`);
+		expect(fake.getContent()).toBe(`${initial}\n<!-- jotline:group -->\n<!-- jotline:card -->\nNew card\n`);
 		expect(docOf(store).groups.map((group) => group.name)).toEqual(["topic", ""]);
 	});
 
@@ -140,11 +140,11 @@ describe("JotStore addCard placement", () => {
 
 		expect(docOf(store).groups.map((group) => group.name)).toEqual(["", "topic", ""]);
 		expect(docOf(store).groups.at(-1)?.cards.map((card) => card.content)).toEqual(["First", "Second"]);
-		expect(fake.getContent()).toBe(`${SAMPLE}\n<!-- group -->\n<!-- card -->\nFirst\n\n<!-- card -->\nSecond\n`);
+		expect(fake.getContent()).toBe(`${SAMPLE}\n<!-- jotline:group -->\n<!-- jotline:card -->\nFirst\n\n<!-- jotline:card -->\nSecond\n`);
 	});
 
 	it.each([
-		["an unclassified group", "<!-- group -->\n<!-- card -->\nExisting\n", ["Existing", "New card"]],
+		["an unclassified group", "<!-- jotline:group -->\n<!-- jotline:card -->\nExisting\n", ["Existing", "New card"]],
 		["an empty file", "", ["New card"]],
 	])("appends to %s", async (_case, initial, expectedCards) => {
 		const { store, fake } = await createStore(initial);
@@ -226,6 +226,59 @@ describe("JotStore undo / redo", () => {
 		expect(fake.getContent()).toBe(raw);
 	});
 
+	it("preserves old markers as card content through edits, reload, undo, and redo", async () => {
+		const legacyBody = `<!-- group -->
+<!-- card -->
+Original note
+<!-- group: idea -->
+<!-- ordinary comment -->
+<!-- other:card -->
+Example: <!-- jotline:card -->`;
+		const raw = `\n${legacyBody}\n\n`;
+		const { store, fake } = await createStore(raw);
+		const contentsOf = (source: JotStore) => docOf(source).groups.map((group) => ({
+			name: group.name,
+			cards: group.cards.map((card) => card.content),
+		}));
+		const original = { name: "", cards: [legacyBody] };
+
+		expect(contentsOf(store)).toEqual([original]);
+		expect(fake.getContent()).toBe(raw);
+
+		await store.addCard("New card");
+		const savedOriginal = `<!-- jotline:group -->\n<!-- jotline:card -->\n${legacyBody}\n`;
+		const added = `${savedOriginal}\n<!-- jotline:card -->\nNew card\n`;
+		expect(fake.getContent()).toBe(added);
+
+		const newCard = docOf(store).groups[0].cards[1];
+		expect(await store.groupSelectedCards([newCard.id], "ideas")).toBe(true);
+		const grouped = `${savedOriginal}\n<!-- jotline:group name=ideas -->\n<!-- jotline:card -->\nNew card\n`;
+		expect(fake.getContent()).toBe(grouped);
+
+		const thread = docOf(store).groups[1];
+		expect(await store.renameGroup(thread.id, "設計 メモ")).toBe(true);
+		const renamed = `${savedOriginal}\n<!-- jotline:group name="設計 メモ" -->\n<!-- jotline:card -->\nNew card\n`;
+		const expected = [original, { name: "設計 メモ", cards: ["New card"] }];
+		expect(fake.getContent()).toBe(renamed);
+
+		const { store: reloaded } = await createStore(fake.getContent());
+		expect(contentsOf(reloaded)).toEqual(expected);
+		const cardIds = docOf(reloaded).groups.flatMap((group) => group.cards.map((card) => card.id));
+		expect(reloaded.exportSelectedCards(cardIds)).toBe(`${legacyBody}\n\nNew card`);
+
+		for (const previous of [grouped, added, raw]) {
+			expect(await store.undo()).toBe(true);
+			expect(fake.getContent()).toBe(previous);
+		}
+		expect(contentsOf(store)).toEqual([original]);
+
+		for (const next of [added, grouped, renamed]) {
+			expect(await store.redo()).toBe(true);
+			expect(fake.getContent()).toBe(next);
+		}
+		expect(contentsOf(store)).toEqual(expected);
+	});
+
 	it("undoes multiple operations in reverse order", async () => {
 		const { store, fake } = await createStore();
 		const v0 = fake.getContent();
@@ -262,7 +315,7 @@ describe("JotStore undo / redo", () => {
 
 	it("records an external change as one history entry", async () => {
 		const { store, fake } = await createStore();
-		const external = "<!-- group -->\n<!-- card -->\nEdited in the editor\n";
+		const external = "<!-- jotline:group -->\n<!-- jotline:card -->\nEdited in the editor\n";
 
 		await fake.externalWrite(external);
 		expect(docOf(store).groups[0].cards[0].content).toBe("Edited in the editor");
@@ -366,7 +419,7 @@ describe("JotStore insert / remove for drag and drop", () => {
 
 		expect(await store.insertThreadAfter(unclassifiedId, "moved", ["E", "F"])).toBe(true);
 		expect(docOf(store).groups.map((g) => g.name)).toEqual(["", "moved", "topic"]);
-		expect(fake.getContent()).toContain("<!-- group: moved -->");
+		expect(fake.getContent()).toContain("<!-- jotline:group name=moved -->");
 
 		await store.undo();
 		expect(fake.getContent()).toBe(before);
@@ -489,19 +542,19 @@ describe("JotStore card move, ungroup and thread dissolve", () => {
 	});
 
 	it("dissolves a middle thread group in place, persists on reload, and undoes/redoes in one step", async () => {
-		const initial = `<!-- group -->
-<!-- card -->
+		const initial = `<!-- jotline:group -->
+<!-- jotline:card -->
 Card A
 
-<!-- group: mid -->
-<!-- card -->
+<!-- jotline:group name=mid -->
+<!-- jotline:card -->
 Card B
 
-<!-- card -->
+<!-- jotline:card -->
 Card C
 
-<!-- group: last -->
-<!-- card -->
+<!-- jotline:group name=last -->
+<!-- jotline:card -->
 Card D
 `;
 		const { store, fake } = await createStore(initial);
@@ -627,20 +680,20 @@ describe("JotStore empty unclassified group cleanup", () => {
 
 	it("cleans up emptied unclassified groups on deleteCard, deleteMultipleCards, and reorderCard and matches reload", async () => {
 		// deleteCard
-		const s1 = await createStore("<!-- group -->\n<!-- card -->\nU1\n\n<!-- group: Alpha -->\n<!-- card -->\nA1\n");
+		const s1 = await createStore("<!-- jotline:group -->\n<!-- jotline:card -->\nU1\n\n<!-- jotline:group name=Alpha -->\n<!-- jotline:card -->\nA1\n");
 		const u1 = docOf(s1.store).groups[0].cards[0].id;
 		await s1.store.deleteCard(u1);
 		expect(shapeOf(docOf(s1.store))).toEqual([{ name: "Alpha", cards: ["A1"] }]);
 		expect(shapeOf(parseJotDocument(s1.fake.getContent()))).toEqual(shapeOf(docOf(s1.store)));
 
 		// deleteMultipleCards
-		const s2 = await createStore("<!-- group -->\n<!-- card -->\nU1\n\n<!-- group: Alpha -->\n<!-- card -->\nA1\n");
+		const s2 = await createStore("<!-- jotline:group -->\n<!-- jotline:card -->\nU1\n\n<!-- jotline:group name=Alpha -->\n<!-- jotline:card -->\nA1\n");
 		await s2.store.deleteMultipleCards([docOf(s2.store).groups[0].cards[0].id]);
 		expect(shapeOf(docOf(s2.store))).toEqual([{ name: "Alpha", cards: ["A1"] }]);
 		expect(shapeOf(parseJotDocument(s2.fake.getContent()))).toEqual(shapeOf(docOf(s2.store)));
 
 		// reorderCard moving sole unclassified card into named group
-		const s4 = await createStore("<!-- group -->\n<!-- card -->\nU1\n\n<!-- group: Alpha -->\n<!-- card -->\nA1\n");
+		const s4 = await createStore("<!-- jotline:group -->\n<!-- jotline:card -->\nU1\n\n<!-- jotline:group name=Alpha -->\n<!-- jotline:card -->\nA1\n");
 		const u4 = docOf(s4.store).groups[0].cards[0].id;
 		const alphaId = docOf(s4.store).groups[1].id;
 		await s4.store.reorderCard(u4, alphaId, 1);
@@ -648,7 +701,7 @@ describe("JotStore empty unclassified group cleanup", () => {
 		expect(shapeOf(parseJotDocument(s4.fake.getContent()))).toEqual(shapeOf(docOf(s4.store)));
 
 		// reorderCard dropping sole unclassified card back onto its own group keeps it intact
-		const s5 = await createStore("<!-- group -->\n<!-- card -->\nU1\n");
+		const s5 = await createStore("<!-- jotline:group -->\n<!-- jotline:card -->\nU1\n");
 		const g5Id = docOf(s5.store).groups[0].id;
 		const u5 = docOf(s5.store).groups[0].cards[0].id;
 		await s5.store.reorderCard(u5, g5Id, 0);
@@ -657,13 +710,13 @@ describe("JotStore empty unclassified group cleanup", () => {
 
 	it("preserves a single empty unclassified group when deleting the last card in the document", async () => {
 		// From sole named group
-		const s1 = await createStore("<!-- group: Solo -->\n<!-- card -->\nOnly\n");
+		const s1 = await createStore("<!-- jotline:group name=Solo -->\n<!-- jotline:card -->\nOnly\n");
 		await s1.store.deleteCard(docOf(s1.store).groups[0].cards[0].id);
 		expect(shapeOf(docOf(s1.store))).toEqual([{ name: "", cards: [] }]);
 		expect(shapeOf(parseJotDocument(s1.fake.getContent()))).toEqual([{ name: "", cards: [] }]);
 
 		// From sole unclassified group
-		const s2 = await createStore("<!-- group -->\n<!-- card -->\nOnly\n");
+		const s2 = await createStore("<!-- jotline:group -->\n<!-- jotline:card -->\nOnly\n");
 		const initialGroupId = docOf(s2.store).groups[0].id;
 		await s2.store.deleteCard(docOf(s2.store).groups[0].cards[0].id);
 		expect(shapeOf(docOf(s2.store))).toEqual([{ name: "", cards: [] }]);
@@ -673,7 +726,7 @@ describe("JotStore empty unclassified group cleanup", () => {
 
 describe("JotStore reorderCard slot parity", () => {
 	it("matches visual pre-removal slot indices for same-group upward, downward, and no-op moves", async () => {
-		const initial = "<!-- card -->\nA\n\n<!-- card -->\nB\n\n<!-- card -->\nC\n";
+		const initial = "<!-- jotline:card -->\nA\n\n<!-- jotline:card -->\nB\n\n<!-- jotline:card -->\nC\n";
 
 		// Drag A (index 0) to slot 2 (between B and C) -> [B, A, C]
 		const s1 = await createStore(initial);
@@ -708,7 +761,7 @@ describe("JotStore reorderCard slot parity", () => {
 	});
 
 	it("preserves a single-card named thread when its card is dropped back onto itself", async () => {
-		const initial = "<!-- group: Solo -->\n<!-- card -->\nOnly\n";
+		const initial = "<!-- jotline:group name=Solo -->\n<!-- jotline:card -->\nOnly\n";
 		const { store } = await createStore(initial);
 		const group = get(store.doc).groups[0];
 		const cardId = group.cards[0].id;
@@ -730,7 +783,7 @@ describe("JotStore addCardToGroup and addCardAfter", () => {
 
 	it("adds a card to the tail of a named group (including empty named groups) and matches reload", async () => {
 		const { store, fake } = await createStore(
-			"<!-- group: Alpha -->\n<!-- card -->\nA1\n\n<!-- group: Empty -->\n\n<!-- group: Beta -->\n<!-- card -->\nB1\n"
+			"<!-- jotline:group name=Alpha -->\n<!-- jotline:card -->\nA1\n\n<!-- jotline:group name=Empty -->\n\n<!-- jotline:group name=Beta -->\n<!-- jotline:card -->\nB1\n"
 		);
 		const alphaId = docOf(store).groups[0].id;
 		const emptyId = docOf(store).groups[1].id;
@@ -748,7 +801,7 @@ describe("JotStore addCardToGroup and addCardAfter", () => {
 
 	it("inserts a card directly below a named or unclassified card without changing group membership", async () => {
 		const { store, fake } = await createStore(
-			"<!-- group -->\n<!-- card -->\nU1\n\n<!-- card -->\nU2\n\n<!-- group: Alpha -->\n<!-- card -->\nA1\n\n<!-- card -->\nA2\n"
+			"<!-- jotline:group -->\n<!-- jotline:card -->\nU1\n\n<!-- jotline:card -->\nU2\n\n<!-- jotline:group name=Alpha -->\n<!-- jotline:card -->\nA1\n\n<!-- jotline:card -->\nA2\n"
 		);
 		const u1Id = docOf(store).groups[0].cards[0].id;
 		const a1Id = docOf(store).groups[1].cards[0].id;

@@ -6,6 +6,28 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Each release section (`## [X.Y.Z] - YYYY-MM-DD`) is used as the release notes on GitLab Releases and GitHub Releases.
 
+## [2.0.0] - 2026-12-07
+
+### Breaking change: migrate note separators before upgrading
+
+**Before updating JotLine, manually rewrite the separator lines in your notes to keep their cards and groups.**
+A note that uses only 1.x separators opens as one ungrouped card in 2.0.0.
+The note text and old comments remain in the card body.
+
+| 1.x separator | 2.0.0 separator |
+| :--- | :--- |
+| `<!-- card -->` | `<!-- jotline:card -->` |
+| `<!-- group -->` | `<!-- jotline:group -->` |
+| `<!-- group: Design notes -->` | `<!-- jotline:group name="Design notes" -->` |
+
+For group names with special characters and instructions for updating an existing vault's `_jotline.readme.md`, see the [2.0.0 migration guide](https://github.com/sasaki819/JotLine/blob/v2.0.0/README.md#upgrading-notes-that-use-the-old-markers).
+
+### Changed
+
+- Click a card to select it on its own. Use `Ctrl + Click` (`Cmd + Click` on macOS) to toggle individual cards.
+- Use `Shift + Click` to extend or shrink the selection from the anchor, including cards in collapsed groups. With no selection, the clicked card becomes the anchor.
+- Click an empty area of the timeline to clear the selection.
+
 ## [1.1.0] - 2026-11-30
 
 ### Added

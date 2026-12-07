@@ -12,7 +12,7 @@ Inspired by conversational chat apps (LINE, Slack), JotLine allows you to rapidl
 
 - 💬 **Chat-Style Quick Capture**: A persistent bottom input bar designed for instantaneous idea capture without interrupting your workflow.
 - 📐 **Resizable Input Area**: Drag the top handle of the input bar vertically to expand or shrink input height (40px–400px). Double-click the handle to reset to default.
-- 🧵 **Thread Grouping, Inline Add & Accordion**: Group selected cards into named threads (`<!-- group: YYYYMMDD-HHmmss -->`), add new cards directly to a group tail (`+` in the thread header) or immediately below any card (`+` on the card or right-click **Add card below**), and expand or collapse entire thread groups with the accordion chevron toggle (`chevron-down` / `chevron-right`).
+- 🧵 **Thread Grouping, Inline Add & Accordion**: Group selected cards into named threads (`<!-- jotline:group name=YYYYMMDD-HHmmss -->`), add new cards directly to a group tail (`+` in the thread header) or immediately below any card (`+` on the card or right-click **Add card below**), and expand or collapse entire thread groups with the accordion chevron toggle (`chevron-down` / `chevron-right`).
 - 🖱️ **Reordering & Positioning**: Reorder cards within threads using click action buttons (`arrow-up` / `arrow-down`), or drag-and-drop cards between threads with intuitive handles (`⠿`) and real-time drop-position previews (insertion lines and empty-group / collapsed-thread highlights).
 - 🔀 **Drag & Drop Between JotLine and Notes**: Move cards, multi-selected cards, or whole threads (drag the thread header) from JotLine into any note in the editor, and drag selected text from a note into JotLine to turn it into a card. Also works between JotLine views of different files.
   - A normal drop **moves** (the original is removed); hold `Ctrl` (Windows / Linux) or `Option` (macOS) while dropping to **copy** instead.
@@ -59,29 +59,51 @@ Inspired by conversational chat apps (LINE, Slack), JotLine allows you to rapidl
 
 ## 💾 Data Format (Fail-safe Persistence)
 
-JotLine stores everything in pure, standard Markdown using non-destructive HTML comments:
+JotLine stores cards and groups in standard Markdown using standalone HTML comments with the `jotline:` prefix.
+
+Use double quotes around a group name containing spaces, as in `name="Design notes"`.
 
 ```markdown
-<!-- group -->
-<!-- card -->
+<!-- jotline:group -->
+<!-- jotline:card -->
 First quick thought (unclassified)
 
-<!-- card -->
+<!-- jotline:card -->
 Second quick thought with markdown:
 - Bullet item 1
 - Bullet item 2
 
-<!-- group: 20261013-010000 -->
-<!-- card -->
+<!-- jotline:group name="Design notes" -->
+<!-- jotline:card -->
 Topic header / parent thought
 ### Header 3 is supported
 ---
 
-<!-- card -->
+<!-- jotline:card -->
 Follow-up thought in this thread
 ```
 
-- **Failsafe**: If markers are accidentally deleted in normal editing mode, JotLine treats the text as a merged card without data loss or parsing errors.
+- **Failsafe**: Deleting the marker between two cards in the same group merges their text into a single card the next time JotLine opens the note.
+
+### Upgrading notes that use the old markers
+
+To keep existing card and group boundaries, manually rewrite the lines used as separators before updating the plugin.
+
+| Old separator | New separator |
+| :--- | :--- |
+| `<!-- card -->` | `<!-- jotline:card -->` |
+| `<!-- group -->` | `<!-- jotline:group -->` |
+| `<!-- group: idea -->` | `<!-- jotline:group name=idea -->` |
+| `<!-- group: Design notes -->` | `<!-- jotline:group name="Design notes" -->` |
+| `<!-- group: Draft\Review -->` | `<!-- jotline:group name="Draft\\Review" -->` |
+
+Inside a quoted group name, write `\\` for one backslash and `\"` for a double quote. See section 2.1 of the [data format specification](docs/architecture/02.Data-Format-Spec.md) for other characters.
+
+- Legacy comments remain in the card body, including after saving.
+- A note that uses only the old markers opens as one unclassified card.
+- In a note with both formats, only the new markers create boundaries.
+
+If your vault already contains `_jotline.readme.md`, the plugin keeps that copy when you upgrade. Compare its marker instructions with the [guide for this version](_jotline.readme.md) and update the old examples by hand, keeping any guidance you added.
 
 ---
 
