@@ -151,7 +151,7 @@ describe("App drag-and-drop position preview", () => {
 	}
 
 	it("tracks upper/lower card dragover preview and matches actual drop result within the same group", async () => {
-		const md = "<!-- card -->\nA\n\n<!-- card -->\nB\n\n<!-- card -->\nC\n";
+		const md = "<!-- jotline:card -->\nA\n\n<!-- jotline:card -->\nB\n\n<!-- jotline:card -->\nC\n";
 		const { store } = await mountWithMarkdown(md);
 
 		let wrappers = Array.from(document.querySelectorAll(".jotline-card-wrapper"));
@@ -215,15 +215,15 @@ describe("App drag-and-drop position preview", () => {
 	});
 
 	it("keeps only one preview across groups, supports group tail and collapsed thread drops, and clears on cancel", async () => {
-		const md = `<!-- group: Alpha -->
-<!-- card -->
+		const md = `<!-- jotline:group name=Alpha -->
+<!-- jotline:card -->
 A1
 
-<!-- card -->
+<!-- jotline:card -->
 A2
 
-<!-- group: Beta -->
-<!-- card -->
+<!-- jotline:group name=Beta -->
+<!-- jotline:card -->
 B1
 `;
 		const { store } = await mountWithMarkdown(md);
@@ -291,8 +291,8 @@ B1
 	});
 
 	it("shows thread-after preview for cross-file thread drag, empty preview for empty group, and hides preview for invalid targets", async () => {
-		const md = `<!-- group: First -->
-<!-- card -->
+		const md = `<!-- jotline:group name=First -->
+<!-- jotline:card -->
 F1
 `;
 		const { store } = await mountWithMarkdown(md, "dest.md");
@@ -386,15 +386,15 @@ F1
 	});
 
 	it("ends drag session and removes .is-dragging on cross-group drop even without dragend", async () => {
-		const md = `<!-- group: Alpha -->
-<!-- card -->
+		const md = `<!-- jotline:group name=Alpha -->
+<!-- jotline:card -->
 A1
 
-<!-- card -->
+<!-- jotline:card -->
 A2
 
-<!-- group: Beta -->
-<!-- card -->
+<!-- jotline:group name=Beta -->
+<!-- jotline:card -->
 B1
 `;
 		const { store } = await mountWithMarkdown(md);
@@ -427,8 +427,8 @@ B1
 	});
 
 	it("clears stale preview from another view when hovering an invalid target without dragleave", async () => {
-		const md = `<!-- group: Source -->
-<!-- card -->
+		const md = `<!-- jotline:group name=Source -->
+<!-- jotline:card -->
 S1
 `;
 		const { store } = await mountWithMarkdown(md, "source.md");

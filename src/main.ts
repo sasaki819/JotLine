@@ -1,11 +1,14 @@
 import { Plugin, Notice, TFile, WorkspaceLeaf, Menu, Platform, MarkdownView, type Editor, type MarkdownFileInfo } from "obsidian";
 import { get } from "svelte/store";
 import { DEFAULT_SETTINGS, JotLineSettings } from "./types";
+import { UNCLASSIFIED_GROUP_MARKER } from "./parser";
 import { JotLineSettingTab } from "./settings";
 import { JotLineView, VIEW_TYPE_JOTLINE } from "./ui/JotLineView";
 import { JOTLINE_README_CONTENT } from "./templates/readmeTemplate";
 import { t } from "./i18n";
 import { getDragSource, startDrag, endDrag, isCopyDrop, JOTLINE_DRAG_MIME, type DragSource } from "./dnd";
+
+const INITIAL_SCRATCHPAD_CONTENT = `${UNCLASSIFIED_GROUP_MARKER}\n`;
 
 /**
  * JotLine プラグインのメインクラス。
@@ -242,7 +245,7 @@ export default class JotLinePlugin extends Plugin {
 		const scratchFile = this.app.vault.getAbstractFileByPath(scratchPath);
 		if (!scratchFile) {
 			try {
-				await this.app.vault.create(scratchPath, "<!-- group -->\n");
+				await this.app.vault.create(scratchPath, INITIAL_SCRATCHPAD_CONTENT);
 				console.log(`JotLine: Created default scratchpad ${scratchPath}`);
 			} catch (err) {
 				console.error("JotLine: Failed to auto-create scratchpad", err);
@@ -278,7 +281,7 @@ export default class JotLinePlugin extends Plugin {
 
 		if (this.settings.autoCreateScratchpad) {
 			try {
-				const newFile = await this.app.vault.create(path, "<!-- group -->\n");
+				const newFile = await this.app.vault.create(path, INITIAL_SCRATCHPAD_CONTENT);
 				new Notice(`Created scratchpad: ${path}`);
 				return newFile;
 			} catch (err) {

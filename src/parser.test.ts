@@ -38,21 +38,21 @@ describe("JotLine Parser & Serializer", () => {
 	});
 
 	it("parses sample format from requirements doc", () => {
-		const input = `<!-- group -->
-<!-- card -->
+		const input = `<!-- jotline:group -->
+<!-- jotline:card -->
 単発で送信したメモ1（未分類扱い）
 
-<!-- card -->
+<!-- jotline:card -->
 単発で送信したメモ2
 
-<!-- group: 20261012-215501 -->
-<!-- card -->
+<!-- jotline:group name=20261012-215501 -->
+<!-- jotline:card -->
 親となるカード（スレッドの起点）
 ### メモ内見出し
 水平線や見出しも自由に記述可能
 ---
 
-<!-- card -->
+<!-- jotline:card -->
 親カードへの「返信」として追加されたメモ`;
 
 		const doc = parseJotDocument(input);
@@ -88,9 +88,9 @@ Some other text.`;
 	});
 
 	it("failsafe: handles card right after group without explicit card marker", () => {
-		const input = `<!-- group: my-group -->
+		const input = `<!-- jotline:group name=my-group -->
 Direct card text without card marker
-<!-- card -->
+<!-- jotline:card -->
 Second card`;
 
 		const doc = parseJotDocument(input);
@@ -121,10 +121,19 @@ Second card`;
 		};
 
 		const serialized = serializeJotDocument(doc);
-		expect(serialized).toContain("<!-- group -->");
-		expect(serialized).toContain("<!-- card -->\nCard 1");
-		expect(serialized).toContain("<!-- group: topic-1 -->");
-		expect(serialized).toContain("<!-- card -->\nCard 3 in topic");
+		expect(serialized).toBe([
+			"<!-- jotline:group -->",
+			"<!-- jotline:card -->",
+			"Card 1",
+			"",
+			"<!-- jotline:card -->",
+			"Card 2",
+			"",
+			"<!-- jotline:group name=topic-1 -->",
+			"<!-- jotline:card -->",
+			"Card 3 in topic",
+			"",
+		].join("\n"));
 
 		const roundTrip = parseJotDocument(serialized);
 		expect(roundTrip.groups).toHaveLength(2);
@@ -134,6 +143,149 @@ Second card`;
 		expect(roundTrip.groups[1].cards[0].content).toBe("Card 3 in topic");
 	});
 
+	it.each([
+		["idea", "idea"],
+		["設計 メモ", '"設計 メモ"'],
+		['第1回 "設計"', '"第1回 \\"設計\\""'],
+		["案\\下書き", '"案\\\\下書き"'],
+		["A-->B", '"A--\\u003eB"'],
+		["<案>", '"\\u003c案\\u003e"'],
+		["<!--設計-->", '"\\u003c!--設計--\\u003e"'],
+		["  設計\t", '"  設計\\t"'],
+		[" ", '" "'],
+		["A\u2028B\u2029C", '"A\u2028B\u2029C"'],
+		["A\nB\rC\u0000D\u007fE\u0085F", '"A\\nB\\rC\\u0000D\u007fE\u0085F"'],
+	])("round-trips the group name %j", (name, encodedName) => {
+		const doc = {
+			groups: [{ id: "g1", name, cards: [{ id: "c1", content: "本文" }] }],
+		};
+
+		const serialized = serializeJotDocument(doc);
+		expect(serialized).toBe("<!-- jotline:group name=" + encodedName + " -->\n<!-- jotline:card -->\n本文\n");
+		const roundTrip = parseJotDocument(serialized);
+		expect(roundTrip.groups).toHaveLength(1);
+		expect(roundTrip.groups[0].name).toBe(name);
+		expect(roundTrip.groups[0].cards.map((card) => card.content)).toEqual(["本文"]);
+	});
+
+	it("accepts line padding, optional horizontal spaces in comments, and CRLF", () => {
+		const doc = parseJotDocument([
+			"\u3000<!--jotline:group-->\t",
+			"<!--\tjotline:card\t-->",
+			"メモ",
+			'\t<!--\tjotline:group\t name="  MiXeD  "\t-->\u3000',
+			"   <!--jotline:card-->",
+			"補足",
+		].join("\r\n"));
+
+		expect(doc.groups.map((group) => [group.name, group.cards.map((card) => card.content)]))
+			.toEqual([["", ["メモ"]], ["  MiXeD  ", ["補足"]]]);
+	});
+
+	it("writes a named group with no cards and omits an empty unclassified group", () => {
+		const doc = parseJotDocument("<!-- jotline:group -->\n\n<!-- jotline:group name=draft -->\n");
+		expect(doc.groups).toHaveLength(1);
+		expect(doc.groups[0]).toMatchObject({ name: "draft", cards: [] });
+		expect(serializeJotDocument(doc)).toBe("<!-- jotline:group name=draft -->\n");
+		expect(serializeJotDocument(parseJotDocument("<!-- jotline:group -->\n"))).toBe("");
+	});
+
+	it("keeps inline comments and invalid standalone markers in the card body", () => {
+		const body = [
+			"本文の途中に <!-- jotline:card --> がある",
+			"<!-- jotline:group name=inline --> 続き",
+			"<!-- jotline:card --><!-- another comment -->",
+			"<!-- other:card -->",
+			"<!-- JotLine:card -->",
+			"<!-- jotline:Card -->",
+			"<!-- jotline:Group -->",
+			"<!-- jotline:group Name=idea -->",
+			"<!-- jotline:card name=idea -->",
+			"<!--\u00a0jotline:card -->",
+			"<!-- jotline:card\u00a0-->",
+			"<!-- jotline:group\u00a0name=idea -->",
+			"<!-- jotline:groupname=idea -->",
+			"<!-- jotline:group name= idea -->",
+			"<!-- jotline:group name= -->",
+			'<!-- jotline:group name="" -->',
+			'<!-- jotline:group name="未完 -->',
+			'<!-- jotline:group name="途中 --> 本文 <!-- 続き" -->',
+			'<!-- jotline:group name="案\\q" -->',
+			'<!-- jotline:group name="案\t内" -->',
+			'<!-- jotline:group name="idea"\u00a0-->',
+			"<!-- jotline:group name=ide\u0000a -->",
+			"<!-- jotline:group name=設計\u00a0メモ -->",
+			"<!-- jotline:group name=<案> -->",
+			"<!-- jotline:group name=idea extra=yes -->",
+			'<!-- jotline:group name="idea" extra=yes -->',
+		].join("\n");
+		const markdown = "<!-- jotline:card -->\n" + body + "\n<!-- jotline:card -->\n次のカード";
+		const doc = parseJotDocument(markdown);
+
+		expect(doc.groups).toHaveLength(1);
+		expect(doc.groups[0].cards.map((card) => card.content)).toEqual([body, "次のカード"]);
+	});
+
+	it("recognizes a standalone marker inside a code block", () => {
+		const doc = parseJotDocument("~~~markdown\n<!-- jotline:card -->\n~~~");
+		expect(doc.groups[0].cards.map((card) => card.content)).toEqual(["~~~markdown", "~~~"]);
+	});
+
+	it("keeps an old-format note in one unclassified card after save and reload", () => {
+		const oldMarkdown = [
+			"<!-- group -->",
+			"<!-- card -->",
+			"First",
+			"",
+			"<!-- group: idea -->",
+			"<!-- card -->",
+			"Second",
+		].join("\n");
+		const doc = parseJotDocument(oldMarkdown);
+		expect(doc.groups).toHaveLength(1);
+		expect(doc.groups[0].name).toBe("");
+		expect(doc.groups[0].cards.map((card) => card.content)).toEqual([oldMarkdown]);
+
+		const saved = serializeJotDocument(doc);
+		expect(saved).toBe("<!-- jotline:group -->\n<!-- jotline:card -->\n" + oldMarkdown + "\n");
+		const reloaded = parseJotDocument(saved);
+		expect(reloaded.groups).toHaveLength(1);
+		expect(reloaded.groups[0].name).toBe("");
+		expect(reloaded.groups[0].cards.map((card) => card.content)).toEqual([oldMarkdown]);
+		expect(exportToPureMarkdown(reloaded.groups[0].cards)).toBe(oldMarkdown);
+	});
+
+	it("keeps old comments in their assigned cards when saving and copying a mixed-format note", () => {
+		const firstCard = "<!-- group -->\nFirst\n<!-- card -->";
+		const secondCard = "<!-- group: idea -->\nSecond";
+		const markdown = [
+			"<!-- jotline:group -->",
+			"<!-- jotline:card -->",
+			firstCard,
+			"",
+			"<!-- jotline:group name=Topic -->",
+			"<!-- jotline:card -->",
+			secondCard,
+			"",
+		].join("\n");
+		const doc = parseJotDocument(markdown);
+		const shape = (value: typeof doc) => value.groups.map((group) => ({
+			name: group.name,
+			cards: group.cards.map((card) => card.content),
+		}));
+		const expected = [
+			{ name: "", cards: [firstCard] },
+			{ name: "Topic", cards: [secondCard] },
+		];
+		expect(shape(doc)).toEqual(expected);
+		const saved = serializeJotDocument(doc);
+		expect(saved).toBe(markdown);
+		const reloaded = parseJotDocument(saved);
+		expect(shape(reloaded)).toEqual(expected);
+		expect(exportToPureMarkdown(reloaded.groups.flatMap((group) => group.cards)))
+			.toBe(firstCard + "\n\n" + secondCard);
+	});
+
 	it("exports pure markdown without any markers", () => {
 		const cards = [
 			{ id: "c1", content: "Point 1: Research" },
@@ -141,8 +293,8 @@ Second card`;
 		];
 
 		const exported = exportToPureMarkdown(cards);
-		expect(exported).not.toContain("<!-- group");
-		expect(exported).not.toContain("<!-- card -->");
+		expect(exported).not.toContain("<!-- jotline:group");
+		expect(exported).not.toContain("<!-- jotline:card -->");
 		expect(exported).toBe(`Point 1: Research\n\nPoint 2: Architecture\n- Detail A\n- Detail B`);
 	});
 
@@ -582,7 +734,7 @@ describe("D&D document operations", () => {
 	/** 未分類（A, B）とスレッド「topic」（C, D）のドキュメント */
 	function sampleDoc() {
 		return parseJotDocument(
-			"<!-- group -->\n<!-- card -->\nA\n\n<!-- card -->\nB\n\n<!-- group: topic -->\n<!-- card -->\nC\n\n<!-- card -->\nD\n"
+			"<!-- jotline:group -->\n<!-- jotline:card -->\nA\n\n<!-- jotline:card -->\nB\n\n<!-- jotline:group name=topic -->\n<!-- jotline:card -->\nC\n\n<!-- jotline:card -->\nD\n"
 		);
 	}
 	const contentsOf = (cards: { content: string }[]) => cards.map((c) => c.content);
@@ -646,7 +798,7 @@ describe("Empty unclassified group cleanup", () => {
 		doc.groups.map((g) => ({ name: g.name, cards: g.cards.map((c) => c.content) }));
 
 	it("drops stray empty unclassified groups on parse when other groups exist", () => {
-		const doc = parseJotDocument("<!-- group -->\n\n<!-- group: Alpha -->\n<!-- card -->\nA1\n\n<!-- group -->\n");
+		const doc = parseJotDocument("<!-- jotline:group -->\n\n<!-- jotline:group name=Alpha -->\n<!-- jotline:card -->\nA1\n\n<!-- jotline:group -->\n");
 		expect(shape(doc)).toEqual([{ name: "Alpha", cards: ["A1"] }]);
 		expect(shape(parseJotDocument(serializeJotDocument(doc)))).toEqual(shape(doc));
 	});

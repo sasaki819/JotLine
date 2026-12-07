@@ -50,19 +50,19 @@ describe("thread header dissolve action", () => {
 	});
 
 	beforeEach(async () => {
-		const initial = `<!-- group -->
-<!-- card -->
+		const initial = `<!-- jotline:group -->
+<!-- jotline:card -->
 Top
 
-<!-- group: mid -->
-<!-- card -->
+<!-- jotline:group name=mid -->
+<!-- jotline:card -->
 Mid 1
 
-<!-- card -->
+<!-- jotline:card -->
 Mid 2
 
-<!-- group: last -->
-<!-- card -->
+<!-- jotline:group name=last -->
+<!-- jotline:card -->
 Last
 `;
 		vault = {
@@ -111,19 +111,19 @@ Last
 			{ name: "", cards: ["Mid 1", "Mid 2"] },
 			{ name: "last", cards: ["Last"] },
 		]);
-		expect(vault.modify.mock.calls[0][1]).toBe(`<!-- group -->
-<!-- card -->
+		expect(vault.modify.mock.calls[0][1]).toBe(`<!-- jotline:group -->
+<!-- jotline:card -->
 Top
 
-<!-- group -->
-<!-- card -->
+<!-- jotline:group -->
+<!-- jotline:card -->
 Mid 1
 
-<!-- card -->
+<!-- jotline:card -->
 Mid 2
 
-<!-- group: last -->
-<!-- card -->
+<!-- jotline:group name=last -->
+<!-- jotline:card -->
 Last
 `);
 	});
