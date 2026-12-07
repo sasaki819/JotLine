@@ -9,24 +9,24 @@ import { join } from "node:path";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 
-const INITIAL_DOC = `<!-- group -->
-<!-- card -->
+const INITIAL_DOC = `<!-- jotline:group -->
+<!-- jotline:card -->
 U1
 
-<!-- card -->
+<!-- jotline:card -->
 U2
 
-<!-- group: Alpha -->
-<!-- card -->
+<!-- jotline:group name=Alpha -->
+<!-- jotline:card -->
 A1
 
-<!-- card -->
+<!-- jotline:card -->
 A2
 
-<!-- group: Empty -->
+<!-- jotline:group name=Empty -->
 
-<!-- group: Beta -->
-<!-- card -->
+<!-- jotline:group name=Beta -->
+<!-- jotline:card -->
 B1
 `;
 

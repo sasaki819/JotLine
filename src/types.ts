@@ -1,7 +1,7 @@
 /**
  * JotLine プラグインのデータモデルおよび設定の型定義ファイル。
  * 
- * JotLine は Markdown ファイル内の HTML コメントマーカー（<!-- group -->, <!-- card -->）
+ * JotLine は Markdown ファイル内の HTML コメントマーカー（<!-- jotline:group -->, <!-- jotline:card -->）
  * を境界として扱い、カードとグループ（スレッド）の階層構造を表現します。
  */
 

@@ -1,5 +1,35 @@
 import { JotCard, JotDocument, JotGroup } from "./types";
 
+export const UNCLASSIFIED_GROUP_MARKER = "<!-- jotline:group -->";
+const CARD_MARKER = "<!-- jotline:card -->";
+const CARD_MARKER_PATTERN = /^<!--[ \t]*jotline:card[ \t]*-->$/;
+const GROUP_MARKER_PATTERN = /^<!--[ \t]*jotline:group(?:[ \t]+name=(".*"|[^\s"]+))?[ \t]*-->$/s;
+const GROUP_NAME_REQUIRING_QUOTES = /[\s"\\<>\p{Cc}]/u;
+
+function parseGroupMarker(line: string): string | undefined {
+	const marker = GROUP_MARKER_PATTERN.exec(line);
+	if (!marker) return undefined;
+	const value = marker[1];
+	if (value === undefined) return "";
+	if (!value.startsWith('"')) {
+		return GROUP_NAME_REQUIRING_QUOTES.test(value) ? undefined : value;
+	}
+	// 引用符は HTML コメントの終端を保護しない。
+	if (value.includes("-->")) return undefined;
+
+	try {
+		const name: string = JSON.parse(value);
+		return name || undefined;
+	} catch {
+		return undefined;
+	}
+}
+
+function serializeGroupName(name: string): string {
+	if (!GROUP_NAME_REQUIRING_QUOTES.test(name)) return name;
+	return JSON.stringify(name).replace(/</g, "\\u003c").replace(/>/g, "\\u003e");
+}
+
 /**
  * カードおよびグループ用のユニークIDを生成します。
  * ランダム文字列とタイムスタンプのBase36表現を結合して一意性を確保します。
@@ -33,8 +63,8 @@ export function cleanupEmptyUnclassifiedGroups(doc: JotDocument): void {
  * HTMLコメントマーカーを含む生のMarkdown文字列をパースし、構造化されたJotDocumentオブジェクトに変換します。
  * 
  * 【認識マーカー仕様】:
- * - グループマーカー: `<!-- group -->`（未分類）または `<!-- group: [グループ名] -->`（名前付きスレッド）
- * - カードマーカー: `<!-- card -->`（各カードの境界）
+ * - グループマーカー: `<!-- jotline:group -->`（未分類）または `<!-- jotline:group name=idea -->`（名前付きスレッド）
+ * - カードマーカー: `<!-- jotline:card -->`（各カードの境界）
  * 
  * 【フェイルセーフ設計】:
  * - 空ファイルまたは空白のみの場合: 未分類グループ（空カード配列）を生成して返します。
@@ -101,21 +131,19 @@ export function parseJotDocument(markdown: string): JotDocument {
 
 	// 行単位のスキャンループ
 	for (const line of lines) {
-		// グループ宣言マーカー判定: <!-- group --> または <!-- group: [name] -->
-		const groupMatch = line.trim().match(/^<!--\s*group(?::\s*(.*?))?\s*-->$/i);
-		if (groupMatch) {
+		const markerLine = line.trim();
+		const groupName = parseGroupMarker(markerLine);
+		if (groupName !== undefined) {
 			// 前のカードとグループが存在すれば確定
 			if (hasSeenGroup || currentGroupCards.length > 0 || currentCardLines.length > 0) {
 				commitGroup();
 			}
 			hasSeenGroup = true;
-			currentGroupName = (groupMatch[1] || "").trim();
+			currentGroupName = groupName;
 			continue;
 		}
 
-		// カード境界マーカー判定: <!-- card -->
-		const cardMatch = line.trim().match(/^<!--\s*card\s*-->$/i);
-		if (cardMatch) {
+		if (CARD_MARKER_PATTERN.test(markerLine)) {
 			// 前のカードがあれば確定し、新しいカードを開始
 			commitCard();
 			hasCardStarted = true;
@@ -153,9 +181,10 @@ export function serializeJotDocument(doc: JotDocument): string {
 			continue;
 		}
 
-		// グループヘッダーの構築（名前付きなら <!-- group: name -->、未分類なら <!-- group -->）
-		const groupHeader = group.name ? `<!-- group: ${group.name} -->` : `<!-- group -->`;
-		const cardBlocks = group.cards.map((card) => `<!-- card -->\n${card.content.trim()}`);
+		const groupHeader = group.name
+			? `<!-- jotline:group name=${serializeGroupName(group.name)} -->`
+			: UNCLASSIFIED_GROUP_MARKER;
+		const cardBlocks = group.cards.map((card) => `${CARD_MARKER}\n${card.content.trim()}`);
 
 		if (cardBlocks.length > 0) {
 			groupBlocks.push(`${groupHeader}\n${cardBlocks.join("\n\n")}`);
@@ -169,11 +198,11 @@ export function serializeJotDocument(doc: JotDocument): string {
 }
 
 /**
- * カードリストからHTMLコメントマーカーを除去し、純粋なMarkdownテキストとして結合してエクスポートします。
+ * カード本文を結合して Markdown テキストとしてエクスポートします。
  * クリップボードコピー機能や外部ノートへの貼り付け時に使用されます。
  * 
  * @param cards エクスポート対象のカードリスト
- * @returns マーカーが完全に除去された整形済みMarkdown文字列
+ * @returns 本文中の HTML コメントを保持した整形済み Markdown 文字列
  */
 export function exportToPureMarkdown(cards: JotCard[]): string {
 	return cards

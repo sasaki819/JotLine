@@ -104,12 +104,12 @@ describe("App empty unclassified group cleanup and welcome display", () => {
 	}
 
 	it("does not leave an empty drop box when moving all unclassified cards into a named group and matches reload", async () => {
-		const md = `<!-- group -->
-<!-- card -->
+		const md = `<!-- jotline:group -->
+<!-- jotline:card -->
 U1
 
-<!-- group: Alpha -->
-<!-- card -->
+<!-- jotline:group name=Alpha -->
+<!-- jotline:card -->
 A1
 `;
 		const { store, getContent } = await mountWithMarkdown(md);
@@ -133,8 +133,8 @@ A1
 	});
 
 	it("keeps the welcome display when deleting the last card in the document and matches reload", async () => {
-		const md = `<!-- group: Alpha -->
-<!-- card -->
+		const md = `<!-- jotline:group name=Alpha -->
+<!-- jotline:card -->
 Only card
 `;
 		const { store, getContent } = await mountWithMarkdown(md);
