@@ -2,6 +2,15 @@
 name: worker-low
 description: 定型手順の実行・情報抽出・整形・定型報告を担当する軽量高速ワーカー
 model: flash_lite
+subagent: true
+mainAgent: false
+tools:
+  - read_file
+  - edit_file
+  - write_file
+  - run_command
+  - manage_task
+  - search_web
 ---
 
 # worker-low

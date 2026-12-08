@@ -33,7 +33,7 @@ Runbook 手順書に従って定常作業を確実に実施し、実施記録と
 5. 期待する成果と報告形式（出力先パス・実行環境・未確認事項を含む）
 3. 完了条件を実物照合で検証する。未検証項目がある場合は人間へ判断を求め、判断結果と追跡先を記録する。実施結果に独立レビューが必要な場合は `aico-review` 以降のレビュー系スキルで `review/` 配下に証跡を残す。
 4. 異常や改善課題が見つかった場合は `aico-discuss` または `aico-create-ticket`（`--followup-from` 指定）へ引き継ぎ、`followups` へ記録する。
-5. `aico-markdown-write` に従って実施記録本文を更新し、人間承認後に `update_frontmatter.py` で `status`（`done` / `cancelled`、中断時は `in-progress` 維持）を更新し、`rebuild_indexes.py` で一覧を再生成する。
+5. プロジェクト固有の Markdown 規約・スキル（未定義かつ有効時のみ `aico-write-markdown` を適用、二重適用しない）に従って実施記録本文を更新し、人間承認後に `update_frontmatter.py` で `status`（`done` / `cancelled`、中断時は `in-progress` 維持）を更新し、`rebuild_indexes.py` で一覧を再生成する。
 
 ## 完了条件と状態更新
 

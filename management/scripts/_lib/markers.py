@@ -3,6 +3,7 @@
 Supports:
 - <!-- AICO:BEGIN --> ... <!-- AICO:END -->
 - <!-- AICO:AUTO:BEGIN:<id> --> ... <!-- AICO:AUTO:END:<id> -->
+- <!-- AICO:OVERRIDE:BEGIN --> ... <!-- AICO:OVERRIDE:END -->
 """
 
 from __future__ import annotations
@@ -17,14 +18,28 @@ MANAGED_BEGIN_RE = re.compile(r"^[ \t]*<!-- AICO:BEGIN -->[ \t]*$")
 MANAGED_END_RE = re.compile(r"^[ \t]*<!-- AICO:END -->[ \t]*$")
 AUTO_BEGIN_RE = re.compile(r"^[ \t]*<!-- AICO:AUTO:BEGIN:([^>\s]+) -->[ \t]*$")
 AUTO_END_RE = re.compile(r"^[ \t]*<!-- AICO:AUTO:END:([^>\s]+) -->[ \t]*$")
+OVERRIDE_BEGIN_RE = re.compile(r"^[ \t]*<!-- AICO:OVERRIDE:BEGIN -->[ \t]*$")
+OVERRIDE_END_RE = re.compile(r"^[ \t]*<!-- AICO:OVERRIDE:END -->[ \t]*$")
+FORBIDDEN_AICO_MARKER_LINE_RE = re.compile(r"^[ \t]*<!-- AICO:")
+
+OVERRIDE_BEGIN_LINE = "<!-- AICO:OVERRIDE:BEGIN -->"
+OVERRIDE_END_LINE = "<!-- AICO:OVERRIDE:END -->"
 
 
 @dataclass(frozen=True)
 class MarkerBlock:
-    kind: str  # "managed" or "auto"
-    label: str | None  # None for managed, <id> for auto
+    kind: str  # "managed", "auto", or "override"
+    label: str | None  # None for managed/override, <id> for auto
     begin_line: int  # 0-based line index of begin marker
     end_line: int  # 0-based line index of end marker
+
+
+def _format_begin_tag(kind: str, label: str | None) -> str:
+    if kind == "managed":
+        return "AICO:BEGIN"
+    if kind == "override":
+        return "AICO:OVERRIDE:BEGIN"
+    return f"AICO:AUTO:BEGIN:{label}"
 
 
 def validate_markers(text: str) -> tuple[list[MarkerBlock], list[str]]:
@@ -35,6 +50,7 @@ def validate_markers(text: str) -> tuple[list[MarkerBlock], list[str]]:
 
     open_block: tuple[str, str | None, int] | None = None
     seen_managed = False
+    seen_override = False
     seen_auto_labels: set[str] = set()
 
     for idx, line in enumerate(lines):
@@ -58,12 +74,42 @@ def validate_markers(text: str) -> tuple[list[MarkerBlock], list[str]]:
                     f"L{lineno}: 対応する AICO:BEGIN がない AICO:END を検出しました"
                 )
             elif open_block[0] != "managed":
+                tag = _format_begin_tag(open_block[0], open_block[1])
                 errors.append(
-                    f"L{lineno}: AICO:AUTO:BEGIN:{open_block[1]} に対して AICO:END が閉じられています"
+                    f"L{lineno}: {tag} に対して AICO:END が閉じられています"
                 )
                 open_block = None
             else:
                 blocks.append(MarkerBlock("managed", None, open_block[2], idx))
+                open_block = None
+            continue
+
+        if OVERRIDE_BEGIN_RE.match(line):
+            if open_block is not None:
+                errors.append(
+                    f"L{lineno}: マーカーが入れ子になっています（AICO:OVERRIDE:BEGIN）"
+                )
+            elif seen_override:
+                errors.append(f"L{lineno}: AICO:OVERRIDE:BEGIN ブロックが重複しています")
+                open_block = ("override", None, idx)
+            else:
+                seen_override = True
+                open_block = ("override", None, idx)
+            continue
+
+        if OVERRIDE_END_RE.match(line):
+            if open_block is None:
+                errors.append(
+                    f"L{lineno}: 対応する AICO:OVERRIDE:BEGIN がない AICO:OVERRIDE:END を検出しました"
+                )
+            elif open_block[0] != "override":
+                tag = _format_begin_tag(open_block[0], open_block[1])
+                errors.append(
+                    f"L{lineno}: {tag} に対して AICO:OVERRIDE:END が閉じられています"
+                )
+                open_block = None
+            else:
+                blocks.append(MarkerBlock("override", None, open_block[2], idx))
                 open_block = None
             continue
 
@@ -96,8 +142,9 @@ def validate_markers(text: str) -> tuple[list[MarkerBlock], list[str]]:
                     f"L{lineno}: 対応する開始マーカーがない AICO:AUTO:END:{label} を検出しました"
                 )
             elif open_block[0] != "auto":
+                tag = _format_begin_tag(open_block[0], open_block[1])
                 errors.append(
-                    f"L{lineno}: AICO:BEGIN に対して AICO:AUTO:END:{label} が閉じられています"
+                    f"L{lineno}: {tag} に対して AICO:AUTO:END:{label} が閉じられています"
                 )
                 open_block = None
             elif open_block[1] != label:
@@ -112,12 +159,87 @@ def validate_markers(text: str) -> tuple[list[MarkerBlock], list[str]]:
 
     if open_block is not None:
         kind, label, start_idx = open_block
-        tag = "AICO:BEGIN" if kind == "managed" else f"AICO:AUTO:BEGIN:{label}"
+        tag = _format_begin_tag(kind, label)
         errors.append(
             f"L{start_idx + 1}: {tag} に対応する終了マーカーが欠落しています"
         )
 
+    override_blocks = [b for b in blocks if b.kind == "override"]
+    if override_blocks:
+        last_override = override_blocks[-1]
+        for trail_idx in range(last_override.end_line + 1, len(lines)):
+            if lines[trail_idx].strip() != "":
+                errors.append(
+                    f"L{trail_idx + 1}: AICO:OVERRIDE:END の後ろに空行以外のテキストが存在します"
+                )
+                break
+
     return blocks, errors
+
+
+def find_forbidden_marker_lines(text: str) -> list[int]:
+    """Return 1-based line numbers containing a line-leading '<!-- AICO:' marker (fence-agnostic)."""
+    result: list[int] = []
+    for idx, line in enumerate(text.splitlines()):
+        if FORBIDDEN_AICO_MARKER_LINE_RE.match(line):
+            result.append(idx + 1)
+    return result
+
+
+def trim_override_body(override_body: str) -> str:
+    """Remove leading/trailing empty or whitespace-only lines while preserving
+    within-line leading indentation and trailing spaces (e.g. Markdown hard line breaks).
+    """
+    norm = override_body.replace("\r\n", "\n").replace("\r", "\n")
+    lines = norm.split("\n")
+    start = 0
+    end = len(lines)
+    while start < end and lines[start].strip() == "":
+        start += 1
+    while end > start and lines[end - 1].strip() == "":
+        end -= 1
+    return "\n".join(lines[start:end])
+
+
+def remove_override_block(text: str) -> str:
+    """Cleanly remove <!-- AICO:OVERRIDE:BEGIN --> ... <!-- AICO:OVERRIDE:END --> and its preceding separator blank line."""
+    blocks, errors = validate_markers(text)
+    if errors:
+        raise AicoError("マーカー不整合のためオーバーレイ除去を中止しました: " + "; ".join(errors))
+
+    override_block = next((b for b in blocks if b.kind == "override"), None)
+    if override_block is None:
+        return text
+
+    lines = text.splitlines()
+    before_lines = list(lines[: override_block.begin_line])
+    while before_lines and before_lines[-1] == "":
+        before_lines.pop()
+    if not before_lines:
+        return ""
+    return "\n".join(before_lines) + "\n"
+
+
+def upsert_override_block(text: str, override_body: str) -> str:
+    """Inject or replace the trailing AICO:OVERRIDE block (or cleanly remove it if override_body is empty/whitespace-only)."""
+    base = remove_override_block(text)
+    forbidden = find_forbidden_marker_lines(override_body)
+    if forbidden:
+        line_refs = ", ".join(f"L{n}" for n in forbidden)
+        raise AicoError(f"オーバーレイ本文に禁止マーカー行（<!-- AICO:）が含まれています ({line_refs})")
+
+    trimmed = trim_override_body(override_body)
+    if not trimmed:
+        return base
+
+    base_lines = base.replace("\r\n", "\n").replace("\r", "\n").splitlines()
+    while base_lines and base_lines[-1] == "":
+        base_lines.pop()
+
+    block = f"{OVERRIDE_BEGIN_LINE}\n\n{trimmed}\n\n{OVERRIDE_END_LINE}\n"
+    if not base_lines:
+        return block
+    return "\n".join(base_lines) + "\n\n" + block
 
 
 def _replace_block(
@@ -138,7 +260,7 @@ def _replace_block(
             break
 
     if target is None:
-        tag = "AICO:BEGIN" if kind == "managed" else f"AICO:AUTO:BEGIN:{label}"
+        tag = _format_begin_tag(kind, label)
         raise AicoError(f"対象マーカーが見つかりません: {tag}")
 
     lines = text.splitlines(keepends=True)

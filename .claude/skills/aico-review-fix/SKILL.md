@@ -32,7 +32,7 @@ description: 人間が採用した（in-progress）レビュー指摘をすべ�
 3. 入力条件・制約（前提条件・対象外・守るべき規約）
 4. 変更可否（読み取り専用か、許可する編集範囲はどこか）
 5. 期待する成果と報告形式（出力先パス・実行環境・未確認事項を含む）
-3. `aico-markdown-write` に従い、各指摘ファイルの `## 修正内容` に修正概要と関連コミットを記録する。なお、指摘の `status` は独立再確認が完了するまで `in-progress` のまま維持する。
+3. プロジェクト固有の Markdown 規約・スキル（未定義かつ有効時のみ `aico-write-markdown` を適用、二重適用しない）に従い、各指摘ファイルの `## 修正内容` に修正概要と関連コミットを記録する。なお、指摘の `status` は独立再確認が完了するまで `in-progress` のまま維持する。
 4. すべての採用指摘への修正が完了したら人間へ報告し、チケット対象時は `update_frontmatter.py` で `phase_status: re-reviewing` へ更新する（Runbook 実施記録時は `phase_status` を更新しない）。
    ```bash
    uv run <管理ルート>/scripts/update_frontmatter.py --file <チケットindex.md> --set phase_status=re-reviewing --json
@@ -47,4 +47,4 @@ description: 人間が採用した（in-progress）レビュー指摘をすべ�
 
 * 修正した指摘 ID 一覧
 * 関連コミットとテスト検証結果（実行環境・未確認事項を含む）
-* 次のアクションを推奨案先頭の番号付き Markdown 選択肢（2〜4件）で案内する（推奨：`aico-review-recheck`）
+* 次のアクションを `AGENTS.md` の選択肢提示ルールに沿って案内する（推奨：`aico-review-recheck`）

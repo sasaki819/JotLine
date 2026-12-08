@@ -29,14 +29,14 @@ description: 独立コンテキストのワーカーへ委譲して成果物を�
 
 ### 1. チケットおよび Runbook 実施記録：独立 AI レビュー（`review/` 管理あり）
 
-1. 独立コンテキストのワーカー（**必須委譲**：原則 `worker-middle`、重要な設計レビュー時は `worker-high`）へ、以下の5項目を明示してレビューを委譲する。親セッションの自己追認で代用してはならない。  
+1. 独立コンテキストのワーカー（**必須委譲**：原則 `worker-middle`、重要な設計レビュー時は `worker-high`）へ、以下の5項目を明示してレビューを委譲する。親セッションの自己追認で代用してはならない（外部 ACP / ローカルハーネス制約により `worker-*` やティア解決が利用できない場合は、利用可能な独立サブエージェント（例：`research`・`self` 等）および `inherit` へフォールバックし、実行環境と未確認事項を記録する）。  
    サブエージェントワーカーへ委譲する際は、親セッションの会話履歴が引き継がれない前提で、必ず以下の5項目をプロンプトへ明示する。
 1. 参照する手順書・スキルパス
 2. 対象範囲（ファイル・調査対象・比較基点コミット等）
 3. 入力条件・制約（前提条件・対象外・守るべき規約）
 4. 変更可否（読み取り専用か、許可する編集範囲はどこか）
 5. 期待する成果と報告形式（出力先パス・実行環境・未確認事項を含む）
-2. 検出した各指摘を `create_review_finding.py` で1件1ファイル（`status: open`）として作成し、`aico-markdown-write` に従って対象・指摘内容と根拠を記入する。同一フェーズで追加ラウンド（例：人間レビュー修正後の独立 AI レビュー）を実施する場合は、1件目のみ `--next-round`（または明示的に `--round <N+1>`）を指定し、2件目以降は同じ `--round <N+1>` を指定する。
+2. 検出した各指摘を `create_review_finding.py` で1件1ファイル（`status: open`）として作成し、プロジェクト固有の Markdown 規約・スキル（未定義かつ有効時のみ `aico-write-markdown` を適用、二重適用しない）に従って対象・指摘内容と根拠を記入する。同一フェーズで追加ラウンド（例：人間レビュー修正後の独立 AI レビュー）を実施する場合は、1件目のみ `--next-round`（または明示的に `--round <N+1>`）を指定し、2件目以降は同じ `--round <N+1>` を指定する。
    ```bash
    uv run <管理ルート>/scripts/create_review_finding.py --target <対象> [--next-round|--round <N>] --slug <slug> --title "<件名>" --severity <critical|major|minor> --reviewer "<実施者>" --json
    ```
@@ -55,7 +55,7 @@ description: 独立コンテキストのワーカーへ委譲して成果物を�
    ```bash
    uv run <管理ルート>/scripts/create_review_finding.py --target <対象> [--next-round|--round <N>] --slug <slug> --title "<件名>" --severity <critical|major|minor> --reviewer "human" --status in-progress --json
    ```
-2. `aico-markdown-write` に従って対象・指摘内容と根拠・採否判断（人間直接指摘のため採用）を記入する。
+2. プロジェクト固有の Markdown 規約・スキル（未定義かつ有効時のみ `aico-write-markdown` を適用、二重適用しない）に従って対象・指摘内容と根拠・採否判断（人間直接指摘のため採用）を記入する。
 3. `record_review_run.py --kind initial --reviewer "human"`（または人間の氏名）で実施記録を追記し、`rebuild_indexes.py --scope reviews --target <対象>` で指摘一覧を再生成する。
 4. チケット対象時は、登録した指摘の状態に応じて `update_frontmatter.py` で遷移する（`working` / `reviewing` / `re-reviewing` から `fixing` への直接遷移は `--force` 不要）。
    * `--status in-progress` で即採用した場合 → `phase_status: fixing` へ更新し、`aico-review-fix` を案内する。
@@ -81,4 +81,4 @@ description: 独立コンテキストのワーカーへ委譲して成果物を�
 * レビュー対象（チケット時はフェーズ・ラウンド、Runbook 実施記録時はラウンド）と実施モード（独立 AI / 人間記録）
 * 検出・記録した指摘件数（重要度別内訳）と要点
 * 確認した実行環境および未確認事項
-* 次のアクションを推奨案先頭の番号付き Markdown 選択肢（2〜4件）で案内する（例：`aico-review-triage` / `aico-review-fix` / 次フェーズ進行）
+* 次のアクションを `AGENTS.md` の選択肢提示ルールに沿って案内する（例：`aico-review-triage` / `aico-review-fix` / 次フェーズ進行）

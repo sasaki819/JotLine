@@ -16,6 +16,14 @@ from .naming import parse_semver
 ALLOWED_TOOLS = ("claude", "codex", "antigravity", "copilot")
 WORKER_LEVELS = ("high", "middle", "low")
 EFFORT_SUPPORTED_TOOLS = ("claude", "codex", "copilot")
+OPTIONAL_SKILLS: tuple[str, ...] = (
+    "aico-write-markdown",
+    "aico-ticket-pr",
+    "aico-create-runbook",
+    "aico-runbook-run",
+    "aico-archive",
+    "aico-feedback",
+)
 REQUIRED_MANIFEST_KEYS = (
     "schema_version",
     "aico_version",
@@ -184,6 +192,48 @@ def validate_pr_template_path(value: str) -> str:
     return "/".join(parts)
 
 
+def validate_optional_skills(raw: Any) -> list[str]:
+    """Validate optional_skills mapping value. Returns list of error messages."""
+    errors: list[str] = []
+    if not isinstance(raw, dict):
+        return ["optional_skills はオブジェクトである必要があります"]
+    for key, val in raw.items():
+        if not isinstance(key, str) or key not in OPTIONAL_SKILLS:
+            errors.append(
+                f"optional_skills に未知のスキル名が含まれています: {key!r} "
+                f"(許容値: {', '.join(OPTIONAL_SKILLS)})"
+            )
+        elif not isinstance(val, bool):
+            errors.append(
+                f"optional_skills.{key} は真偽値 (true / false) である必要があります: {val!r}"
+            )
+    return errors
+
+
+def resolve_optional_skills(
+    manifest: dict[str, Any],
+    *,
+    strict: bool = True,
+) -> dict[str, bool]:
+    """Return normalized optional_skills dict (missing keys default to True)."""
+    resolved = {name: True for name in OPTIONAL_SKILLS}
+    if "optional_skills" not in manifest:
+        return resolved
+    raw = manifest["optional_skills"]
+    errs = validate_optional_skills(raw)
+    if errs:
+        if strict:
+            raise AicoError("optional_skills の設定が不正です:\n- " + "\n- ".join(errs))
+        if not isinstance(raw, dict):
+            return resolved
+    if isinstance(raw, dict):
+        for name in OPTIONAL_SKILLS:
+            val = raw.get(name)
+            if isinstance(val, bool):
+                resolved[name] = val
+    return resolved
+
+
 def validate_manifest(data: dict[str, Any]) -> tuple[list[str], list[str]]:
     """Validate manifest schema. Returns (errors, warnings)."""
     errors: list[str] = []
@@ -224,6 +274,9 @@ def validate_manifest(data: dict[str, Any]) -> tuple[list[str], list[str]]:
             validate_pr_template_path(pt)
         except AicoError as exc:
             errors.append(str(exc))
+
+    if "optional_skills" in data:
+        errors.extend(validate_optional_skills(data["optional_skills"]))
 
     enabled_tools: list[str] = []
     if "tools" in data:

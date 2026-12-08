@@ -46,7 +46,7 @@ description: 変更ファイル更新・DoD 確認・完了状態確定（作業
    ```bash
    uv run <管理ルート>/scripts/update_frontmatter.py --file <チケットindex.md> --set status=done --set phase=closing --set phase_status=done --json
    ```
-5. ユーザーへ完了確定した変更の1回コミットおよび統合ブランチへの反映（push・PR/MR またはローカルマージ）を、推奨案先頭の番号付き Markdown 選択肢で案内する（PR/MR 文面作成が必要な場合は任意で `aico-ticket-pr` を案内する）。
+5. ユーザーへ完了確定した変更の1回コミットおよび統合ブランチへの反映（push・PR/MR またはローカルマージ）を、`AGENTS.md` の選択肢提示ルールに沿って案内する（PR/MR 文面作成が必要な場合は任意で `aico-ticket-pr` を案内する）。
 
 ### 2. 統合ブランチ側（マージ後の一覧再生成）
 
@@ -65,4 +65,4 @@ description: 変更ファイル更新・DoD 確認・完了状態確定（作業
 * 変更ファイル数
 * AC 別 DoD 判定結果と未検証項目の人間判断結果
 * プロジェクト側設計書更新・ADR 要否の判断結果
-* 次のアクションを推奨案先頭の番号付き Markdown 選択肢（2〜4件）で案内する（作業ブランチ側：コミット／`aico-ticket-pr`／マージ、統合ブランチ側：一覧再生成コミット／次チケット等）
+* 次のアクションを `AGENTS.md` の選択肢提示ルールに沿って案内する（作業ブランチ側：コミット／`aico-ticket-pr`／マージ、統合ブランチ側：一覧再生成コミット／次チケット等）
