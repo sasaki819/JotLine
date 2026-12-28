@@ -53,7 +53,7 @@ Inspired by conversational chat apps (LINE, Slack), JotLine allows you to rapidl
   - Global scratchpad mode (`_jotline.md`, configurable in settings).
   - Open **any** Markdown note as a JotLine stream via `Open current note as JotLine`.
 - 🌍 **Multi-language Support (i18n)**: Automatically detects Obsidian and system language settings (English and Japanese) with unified, concise, and action-oriented tooltips and UI text.
-- 🤖 **AI-Agent Ready**: Automatically generates `_jotline.readme.md` in your vault so generative AI and LLM agents know how to read, create, and organize JotLine cards safely.
+- 🤖 **AI-Agent Ready**: Keeps the Markdown format guide next to your scratchpad in sync with the bundled copy when automatic scratchpad creation is enabled. See the [guide update instructions](#before-updating-jotline).
 
 ---
 
@@ -103,7 +103,20 @@ Inside a quoted group name, write `\\` for one backslash and `\"` for a double q
 - A note that uses only the old markers opens as one unclassified card.
 - In a note with both formats, only the new markers create boundaries.
 
-If your vault already contains `_jotline.readme.md`, the plugin keeps that copy when you upgrade. Compare its marker instructions with the [guide for this version](_jotline.readme.md) and update the old examples by hand, keeping any guidance you added.
+### Before updating JotLine
+
+**Before updating, copy any personal additions to `_jotline.readme.md` into a separate note.** With **Auto-create scratchpad file** enabled (the default), JotLine replaces the entire file if it differs from the [bundled guide](_jotline.readme.md). This removes all custom edits.
+
+JotLine checks the guide at startup and whenever you open the scratchpad.
+It creates the guide if missing and leaves matching copies untouched.
+
+| Scratchpad path | Guide path |
+| --- | --- |
+| `_jotline.md` (default) | `_jotline.readme.md` |
+| `notes/capture.md` | `notes/_jotline.readme.md` |
+
+Changing the scratchpad folder leaves the old guide in place.
+To protect your notes, JotLine skips guide updates when the two paths match, even if capitalization differs.
 
 ---
 
@@ -168,7 +181,7 @@ Your Vault/
 2. Go to **Settings** (gear icon) → **Community plugins**.
 3. Click the **Reload plugins (🔄)** icon next to "Installed plugins".
 4. Locate **JotLine** in the list and toggle the switch to **enable** it.
-5. On initial launch, `_jotline.md` (scratchpad note) and `_jotline.readme.md` (specification document) will be automatically created in the root of your vault.
+5. On initial launch, with **Auto-create scratchpad file** enabled, JotLine creates the scratchpad if needed and places the format guide in the same folder. With the default path, both `_jotline.md` and `_jotline.readme.md` are in the vault root.
 6. Click the ribbon icon (💬) on the left sidebar, or open the Command Palette (`Ctrl/Cmd + P`) and run `JotLine: Open JotLine scratchpad` to start!
 
 ---
@@ -234,7 +247,7 @@ GitLab CI runs AIco diagnostics (`aico_doctor`), the tests, the type check, and 
 Releases are created by GitLab CI when a version tag (`vX.Y.Z`) is pushed, and the mirrored repository on GitHub (`https://github.com/sasaki819/JotLine`) also creates a matching GitHub Release via GitHub Actions (`.github/workflows/release.yml`). On GitLab, the files are uploaded to the project's Generic Package Registry (package `jotline`) and attached to the release; on GitHub, `main.js` and `manifest.json` are attached directly as release assets. In both places, the release notes are taken from `CHANGELOG.md`.
 
 1. Update `version` in both `manifest.json` and `package.json` to the new version (`X.Y.Z`).
-2. Add a section for the version to `CHANGELOG.md` with the release date: `## [X.Y.Z] - YYYY-MM-DD`. This section becomes the release notes.
+2. Add the dated version section `## [X.Y.Z] - YYYY-MM-DD` to `CHANGELOG.md` and move any `## [Unreleased]` entries into it. This section becomes the release notes.
 3. Check locally that the versions and the changelog are consistent:
    ```bash
    node scripts/release.mjs check vX.Y.Z
