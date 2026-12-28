@@ -3,6 +3,7 @@ setlocal EnableExtensions EnableDelayedExpansion
 
 set "PYTHONUTF8=1"
 set "PYTHONIOENCODING=utf-8"
+set "PYTHONDONTWRITEBYTECODE=1"
 set "AICO_DEFAULT_MANAGEMENT_ROOT=management"
 
 if defined AICO_MANAGEMENT_ROOT (

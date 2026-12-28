@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "aico_version": "0.2.0",
+  "aico_version": "0.3.0",
   "source_repository": "https://gitlab.sasaki819.mydns.jp/open/aico.git",
   "management_root": "management",
   "integration_branch": "main",
@@ -67,5 +67,13 @@
         "effort": ""
       }
     }
+  },
+  "optional_skills": {
+    "aico-write-markdown": true,
+    "aico-ticket-pr": true,
+    "aico-create-runbook": true,
+    "aico-runbook-run": true,
+    "aico-archive": true,
+    "aico-feedback": true
   }
 }
