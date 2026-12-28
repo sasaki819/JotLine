@@ -6,6 +6,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Each release section (`## [X.Y.Z] - YYYY-MM-DD`) is used as the release notes on GitLab Releases and GitHub Releases.
 
+## [Unreleased]
+
+### Before updating JotLine
+
+**Before updating, copy any personal additions to `_jotline.readme.md` into a separate note.** With **Auto-create scratchpad file** enabled (the default), JotLine now replaces the entire guide if it differs from the bundled copy. This removes all custom edits.
+
+JotLine checks the guide at startup and whenever you open the scratchpad.
+It creates a missing guide next to the scratchpad and leaves matching copies untouched.
+
+- The default scratchpad `_jotline.md` uses `_jotline.readme.md` in the vault root.
+- A scratchpad at `notes/capture.md` uses `notes/_jotline.readme.md`.
+
+Changing the scratchpad folder leaves the old guide in place.
+JotLine skips guide updates when the two paths match, even if capitalization differs.
+
 ## [2.0.0] - 2026-12-07
 
 ### Breaking change: migrate note separators before upgrading

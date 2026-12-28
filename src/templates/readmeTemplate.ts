@@ -1,7 +1,7 @@
 /**
  * @file readmeTemplate.ts
- * @description JotLineプラグインの起動時（ファイルが存在しない場合）に自動生成される
- * `_jotline.readme.md` ファイルの初期コンテンツテンプレート。
+ * @description スクラッチパッドと同じフォルダーに配置する `_jotline.readme.md` の本文。
+ * 自動作成が有効な場合、起動時とスクラッチパッドを開くときにこの内容に揃えます。
  * 
  * プラグインの概要、HTMLコメントマーカー（<!-- jotline:group -->, <!-- jotline:card -->）のデータ構造、
  * および生成AI（LLM・エージェント）がファイルを外部編集する際の安全なガイドラインを定義しています。
