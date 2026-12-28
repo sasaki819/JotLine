@@ -30,7 +30,7 @@ description: 繰り返し実施する定常作業を手順書（Runbook）とし
 3. 入力条件・制約（前提条件・対象外・守るべき規約）
 4. 変更可否（読み取り専用か、許可する編集範囲はどこか）
 5. 期待する成果と報告形式（出力先パス・実行環境・未確認事項を含む）
-3. `aico-markdown-write` に従って `runbook.md` の各見出し（概要・前提条件・入力・手順・完了条件・異常時の対応・改訂履歴）を記入・改訂し、人間へ提示して承認を得る。
+3. プロジェクト固有の Markdown 規約・スキル（未定義かつ有効時のみ `aico-write-markdown` を適用、二重適用しない）に従って `runbook.md` の各見出し（概要・前提条件・入力・手順・完了条件・異常時の対応・改訂履歴）を記入・改訂し、人間へ提示して承認を得る。
 4. 改訂時は `update_frontmatter.py` 等で `updated` 日時を更新し、`rebuild_indexes.py` で一覧を再生成する。
    ```bash
    uv run <管理ルート>/scripts/rebuild_indexes.py --json

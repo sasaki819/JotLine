@@ -14,11 +14,12 @@ import sys
 from pathlib import Path
 from typing import Any
 
+sys.dont_write_bytecode = True
 SCRIPT_DIR = Path(__file__).resolve().parent
 if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
-from _lib.agents_sync import apply_sync
+from _lib.agents_sync import apply_sync, plan_sync
 from _lib.cli import (
     EXIT_ERROR,
     EXIT_OK,
@@ -39,9 +40,11 @@ from _lib.indexes import rebuild_indexes
 from _lib.manifest import (
     ALLOWED_TOOLS,
     EFFORT_SUPPORTED_TOOLS,
+    OPTIONAL_SKILLS,
     WORKER_LEVELS,
     AicoContext,
     resolve_context,
+    resolve_optional_skills,
     save_manifest,
     validate_manifest,
     validate_pr_template_path,
@@ -57,6 +60,20 @@ def _parse_tools_csv(raw: str) -> list[str]:
     if invalid:
         raise AicoError(
             f"未知のツールが指定されました: {', '.join(invalid)} (許容値: {', '.join(ALLOWED_TOOLS)})"
+        )
+    return deduped
+
+
+def _parse_optional_skills_csv(raw: str, flag_name: str) -> list[str]:
+    items = [x.strip() for x in raw.split(",") if x.strip()]
+    if not items:
+        raise AicoError(f"{flag_name} には1つ以上のオプショナルスキル名を指定してください")
+    deduped = list(dict.fromkeys(items))
+    invalid = [s for s in deduped if s not in OPTIONAL_SKILLS]
+    if invalid:
+        raise AicoError(
+            f"未知のオプショナルスキル名が指定されました ({flag_name}): {', '.join(invalid)} "
+            f"(許容値: {', '.join(OPTIONAL_SKILLS)})"
         )
     return deduped
 
@@ -121,6 +138,29 @@ def _run_interactive_wizard(ctx: AicoContext) -> dict[str, Any]:
                     l_cfg["effort"] = "" if e_val == "-" else e_val
                 else:
                     l_cfg["effort"] = ""
+
+    cur_opt = resolve_optional_skills(manifest, strict=True)
+    manifest["optional_skills"] = dict(cur_opt)
+    disabled_now = [k for k, v in cur_opt.items() if not v]
+    opt_summary = "すべて有効" if not disabled_now else f"無効: {', '.join(disabled_now)}"
+    print(
+        f"※オプショナルスキル（{len(OPTIONAL_SKILLS)} 件）は既定ですべて有効です（現在: {opt_summary}）。\n"
+        "  プロジェクト固有の Markdown 規約・PR 生成・Runbook 等を優先したい場合のみ無効化できます。"
+    )
+    cfg_opt = _prompt(
+        f"オプショナルスキル（aico-write-markdown 等 {len(OPTIONAL_SKILLS)} 件）の有効/無効を変更しますか? (y/N)",
+        "N",
+    ).lower()
+    if cfg_opt in ("y", "yes"):
+        for skill_name in OPTIONAL_SKILLS:
+            cur_default = "Y" if cur_opt[skill_name] else "N"
+            ans = _prompt(f"  {skill_name} を有効にしますか? (y/n)", cur_default).lower()
+            if ans in ("y", "yes", "true", "1"):
+                manifest["optional_skills"][skill_name] = True
+            elif ans in ("n", "no", "false", "0"):
+                manifest["optional_skills"][skill_name] = False
+            else:
+                raise AicoError(f"y または n を入力してください ({skill_name}): {ans!r}")
     return manifest
 
 
@@ -161,6 +201,16 @@ def main() -> int:
         default=None,
         help="PR/MR テンプレートの既定ファイルパス（リポジトリルートからの相対パス。空文字で未設定）",
     )
+    parser.add_argument(
+        "--enable-skills",
+        default=None,
+        help=f"有効化するオプショナルスキル（カンマ区切り: {','.join(OPTIONAL_SKILLS)}）",
+    )
+    parser.add_argument(
+        "--disable-skills",
+        default=None,
+        help=f"無効化するオプショナルスキル（カンマ区切り: {','.join(OPTIONAL_SKILLS)}）",
+    )
     add_common_args(parser, dry_run=True, root=True, allow_non_integration=False)
     args = parser.parse_args()
 
@@ -176,7 +226,15 @@ def main() -> int:
         )
 
     has_setting_args = any(
-        x is not None for x in (args.integration_branch, args.tools, args.source, args.pr_template)
+        x is not None
+        for x in (
+            args.integration_branch,
+            args.tools,
+            args.source,
+            args.pr_template,
+            args.enable_skills,
+            args.disable_skills,
+        )
     )
     interactive = (
         not has_setting_args
@@ -208,6 +266,28 @@ def main() -> int:
             new_manifest["pr_template"] = args.pr_template.strip()
         elif "pr_template" not in new_manifest:
             new_manifest["pr_template"] = ""
+
+        opt_map = resolve_optional_skills(new_manifest, strict=True)
+        enable_list = (
+            _parse_optional_skills_csv(args.enable_skills, "--enable-skills")
+            if args.enable_skills is not None
+            else []
+        )
+        disable_list = (
+            _parse_optional_skills_csv(args.disable_skills, "--disable-skills")
+            if args.disable_skills is not None
+            else []
+        )
+        overlap = sorted(set(enable_list) & set(disable_list))
+        if overlap:
+            raise AicoError(
+                f"--enable-skills と --disable-skills に同じスキルが指定されています: {', '.join(overlap)}"
+            )
+        for s in enable_list:
+            opt_map[s] = True
+        for s in disable_list:
+            opt_map[s] = False
+        new_manifest["optional_skills"] = opt_map
 
     # Validate manifest and integration branch existence
     m_errors, m_warnings = validate_manifest(new_manifest)
@@ -243,6 +323,16 @@ def main() -> int:
             pr_template_content = read_text_utf8(pr_src)
             pr_template_action = "would_create" if args.dry_run else "created"
 
+    new_ctx = AicoContext(
+        repo_root=ctx.repo_root,
+        management_root=ctx.management_root,
+        manifest_path=ctx.manifest_path,
+        manifest=new_manifest,
+    )
+
+    # Pre-validate sync preconditions BEFORE writing aico-manifest.json or pr_template
+    sync_plan = plan_sync(new_ctx, only="all")
+
     changed: list[str] = []
     if save_manifest(ctx.manifest_path, new_manifest, dry_run=args.dry_run):
         changed.append(to_posix_rel(ctx.manifest_path, ctx.repo_root))
@@ -251,15 +341,8 @@ def main() -> int:
         if write_text_atomic(pr_dst, pr_template_content, dry_run=args.dry_run):
             changed.append(to_posix_rel(pr_dst, ctx.repo_root))
 
-    new_ctx = AicoContext(
-        repo_root=ctx.repo_root,
-        management_root=ctx.management_root,
-        manifest_path=ctx.manifest_path,
-        manifest=new_manifest,
-    )
-
     sync_changed, sync_deleted, sync_warns = apply_sync(
-        new_ctx, only="all", dry_run=args.dry_run
+        new_ctx, only="all", dry_run=args.dry_run, plan=sync_plan
     )
     for rel in sync_changed + sync_deleted:
         if rel not in changed:
@@ -300,6 +383,7 @@ def main() -> int:
                 "dry_run": args.dry_run,
                 "integration_branch": integ,
                 "tools": new_manifest["tools"],
+                "optional_skills": new_manifest["optional_skills"],
                 "source_repository": new_manifest["source_repository"],
                 "pr_template": pr_tpl_rel,
                 "pr_template_action": pr_template_action,
@@ -310,8 +394,11 @@ def main() -> int:
 
     prefix = "[DRY-RUN] 初期設定予定" if args.dry_run else "初期設定完了"
     pr_tpl_disp = f"{pr_tpl_rel} ({pr_template_action})" if pr_tpl_rel else "(未設定)"
+    disabled_opts = [k for k in OPTIONAL_SKILLS if not new_manifest["optional_skills"].get(k, True)]
+    opt_disp = "all-enabled" if not disabled_opts else f"disabled={','.join(disabled_opts)}"
     lines = [
         f"{prefix}: integration_branch={integ}, tools={','.join(new_manifest['tools'])}, "
+        f"optional_skills={opt_disp}, "
         f"source_repository={new_manifest['source_repository'] or '(未設定)'}, "
         f"pr_template={pr_tpl_disp}",
         f"変更ファイル数: {len(changed)}",
@@ -353,6 +440,7 @@ def main() -> int:
             "dry_run": args.dry_run,
             "integration_branch": integ,
             "tools": new_manifest["tools"],
+            "optional_skills": new_manifest["optional_skills"],
             "source_repository": new_manifest["source_repository"],
             "pr_template": pr_tpl_rel,
             "pr_template_action": pr_template_action,

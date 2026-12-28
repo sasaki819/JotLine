@@ -26,7 +26,7 @@ description: 統合ブランチ上でチケットを起票し、概要・AC・Do
    ```bash
    uv run <管理ルート>/scripts/create_ticket.py --slug <slug> --title "<件名>" [--branch "<ブランチ名>"] [--parent <親ID>] [--discussion <議事録ID>] [--adr <ADR_ID>] [--followup-from <Runbook実施記録>] --json
    ```
-3. `aico-markdown-write` に従って `index.md` の概要・AC・DoR（任せる範囲・未決事項）・関連リンクを記入する。
+3. プロジェクト固有の Markdown 規約・スキル（未定義かつ有効時のみ `aico-write-markdown` を適用、二重適用しない）に従って `index.md` の概要・AC・DoR（任せる範囲・未決事項）・関連リンクを記入する。
 4. `rebuild_indexes.py` で一覧およびダッシュボードを再生成する。
    ```bash
    uv run <管理ルート>/scripts/rebuild_indexes.py --json
@@ -42,4 +42,4 @@ description: 統合ブランチ上でチケットを起票し、概要・AC・Do
 * チケット ID とパス
 * 決定した作業ブランチ名
 * AC および未決事項の要約
-* 次のアクションを推奨案先頭の番号付き Markdown 選択肢（2〜4件）で案内する（推奨：`aico-ticket-start` または起票コミット）
+* 次のアクションを `AGENTS.md` の選択肢提示ルールに沿って案内する（推奨：`aico-ticket-start` または起票コミット）

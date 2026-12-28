@@ -32,7 +32,7 @@ description: 複数作業へ影響する重要な設計判断を ADR として�
    ```bash
    uv run <管理ルート>/scripts/create_adr.py --slug <slug> --title "<件名>" --status open [--discussion <議事録ID>] [--ticket <チケットID>] --json
    ```
-3. `aico-markdown-write` に従って本文（概要・背景・決定事項・採用理由・採用しなかった案・影響と見直し条件・関連）を記入し、人間へ提示して承認を得る。
+3. プロジェクト固有の Markdown 規約・スキル（未定義かつ有効時のみ `aico-write-markdown` を適用、二重適用しない）に従って本文（概要・背景・決定事項・採用理由・採用しなかった案・影響と見直し条件・関連）を記入し、人間へ提示して承認を得る。
 4. 人間承認後、`update_frontmatter.py` で `status` を `accepted`（検討継続時は `open`）へ更新する。既存 ADR を置換する場合は、承認後の `accepted` 確定時に `--supersedes` を指定して旧 ADR を `deprecated`＋`superseded_by` へ同時更新する。
    ```bash
    uv run <管理ルート>/scripts/update_frontmatter.py --file <ADRパス> --set status=accepted [--supersedes <旧ADR_ID>] --json

@@ -11,6 +11,7 @@ import argparse
 import sys
 from pathlib import Path
 
+sys.dont_write_bytecode = True
 SCRIPT_DIR = Path(__file__).resolve().parent
 if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
@@ -21,7 +22,7 @@ from _lib.manifest import resolve_context
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description=".agents/skills/ 同期・ワーカー定義生成・CLAUDE.md 同期を実行する")
+    parser = argparse.ArgumentParser(description=".agents/skills/ 同期・スキル別オーバーレイ注入・ワーカー定義生成・CLAUDE.md 同期を実行する")
     parser.add_argument(
         "--only",
         choices=["all", "skills", "workers", "context"],

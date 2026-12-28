@@ -2,6 +2,15 @@
 name: worker-high
 description: 複雑な設計判断・難しい原因分析・深い調査・重要レビューを担当する高精度ワーカー
 model: pro
+subagent: true
+mainAgent: false
+tools:
+  - read_file
+  - edit_file
+  - write_file
+  - run_command
+  - manage_task
+  - search_web
 ---
 
 # worker-high

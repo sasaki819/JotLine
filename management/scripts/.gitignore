@@ -1,0 +1,3 @@
+# AIco-managed: ignore Python bytecode caches
+__pycache__/
+*.py[cod]
