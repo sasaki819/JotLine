@@ -1,4 +1,4 @@
-import { Plugin, Notice, TFile, WorkspaceLeaf, Menu, Platform, MarkdownView, type Editor, type MarkdownFileInfo } from "obsidian";
+import { Plugin, Notice, TFile, WorkspaceLeaf, Menu, Platform, MarkdownView, normalizePath, type Editor, type MarkdownFileInfo } from "obsidian";
 import { get } from "svelte/store";
 import { DEFAULT_SETTINGS, JotLineSettings } from "./types";
 import { UNCLASSIFIED_GROUP_MARKER } from "./parser";
@@ -9,6 +9,9 @@ import { t } from "./i18n";
 import { getDragSource, startDrag, endDrag, isCopyDrop, JOTLINE_DRAG_MIME, type DragSource } from "./dnd";
 
 const INITIAL_SCRATCHPAD_CONTENT = `${UNCLASSIFIED_GROUP_MARKER}\n`;
+const GUIDE_FILENAME = "_jotline.readme.md";
+type InitializationResult = void | "settings-changed" | "guide-unconfirmed";
+type GuideSyncResult = InitializationResult | TFile;
 
 /**
  * JotLine プラグインのメインクラス。
@@ -16,12 +19,14 @@ const INITIAL_SCRATCHPAD_CONTENT = `${UNCLASSIFIED_GROUP_MARKER}\n`;
  * 【主な責務】:
  * 1. プラグインのライフサイクル管理（ロード時の設定初期化、ビュー登録、イベント登録）。
  * 2. コマンドパレット・リボンアイコン・ファイルコンテキストメニューへのアクション登録。
- * 3. スクラッチパッド（`_jotline.md`）およびAI向け仕様書（`_jotline.readme.md`）の自動生成。
+ * 3. スクラッチパッドの初期作成と同じフォルダーの書式ガイドの更新。
  * 4. 任意ノートおよびスクラッチパッドのJotLineビュー（ItemView）起動・切り替え。
  */
 export default class JotLinePlugin extends Plugin {
 	/** プラグインの設定状態 */
 	settings: JotLineSettings = DEFAULT_SETTINGS;
+	private readonly initializing = new Map<string, Promise<GuideSyncResult>>();
+	private readonly syncingGuides = new Map<string, Promise<GuideSyncResult>>();
 
 	/**
 	 * プラグイン有効化時の初期化処理。
@@ -30,11 +35,9 @@ export default class JotLinePlugin extends Plugin {
 		// 保存された設定データを読み込み
 		await this.loadSettings();
 
-		// Vaultレイアウトの準備完了時に初期ファイル（_jotline.md, _jotline.readme.md）を自動生成
+		// Vault の準備が整ったら、スクラッチパッドと書式ガイドを確認する。
 		if (this.settings.autoCreateScratchpad) {
-			this.app.workspace.onLayoutReady(() => {
-				this.initDefaultFiles();
-			});
+			this.app.workspace.onLayoutReady(() => this.initDefaultFiles());
 		}
 
 		// 設定画面タブを登録
@@ -235,63 +238,112 @@ export default class JotLinePlugin extends Plugin {
 		await this.saveData(this.settings);
 	}
 
-	/**
-	 * Vault内にスクラッチパッド（`_jotline.md`）およびAI向け仕様書（`_jotline.readme.md`）が
-	 * 存在しない場合、初期テンプレートを自動作成します。
-	 */
-	async initDefaultFiles() {
-		// 1. スクラッチパッドファイルの初期生成
-		const scratchPath = this.settings.scratchpadPath.trim() || "_jotline.md";
-		const scratchFile = this.app.vault.getAbstractFileByPath(scratchPath);
-		if (!scratchFile) {
+	private get scratchpadPath(): string {
+		return normalizePath(this.settings.scratchpadPath.trim() || DEFAULT_SETTINGS.scratchpadPath);
+	}
+
+	/** 保存先を切り替えて戻った場合も、同じパスで進行中の初期化を共有する。 */
+	async initDefaultFiles(): Promise<InitializationResult> {
+		if (!this.settings.autoCreateScratchpad) return;
+		const path = this.scratchpadPath;
+		const guidePath = path.slice(0, path.lastIndexOf("/") + 1) + GUIDE_FILENAME;
+		const pending = this.initializing.get(path);
+		const task = pending ?? this.ensureDefaultFiles(path, guidePath).finally(() => this.initializing.delete(path));
+		if (!pending) this.initializing.set(path, task);
+
+		const result = await task;
+		if (pending && this.settings.autoCreateScratchpad && this.scratchpadPath === path) {
+			// 書き込みが成功しても完了を待つ間に移動・置換されていれば、現在の配置先を確認し直す。
+			const moved = result instanceof TFile && !this.isCurrentGuide(guidePath, result);
+			if (moved || result === "guide-unconfirmed") return this.initDefaultFiles();
+		}
+		if (!(result instanceof TFile)) return result;
+	}
+
+	private isCurrentGuide(guidePath: string, guide: TFile): boolean {
+		return guide.path === guidePath && this.app.vault.getAbstractFileByPath(guidePath) === guide;
+	}
+
+	private async ensureDefaultFiles(scratchPath: string, guidePath: string): Promise<GuideSyncResult> {
+		const { vault } = this.app;
+		if (!vault.getAbstractFileByPath(scratchPath)) {
 			try {
-				await this.app.vault.create(scratchPath, INITIAL_SCRATCHPAD_CONTENT);
+				await vault.create(scratchPath, INITIAL_SCRATCHPAD_CONTENT);
 				console.log(`JotLine: Created default scratchpad ${scratchPath}`);
 			} catch (err) {
 				console.error("JotLine: Failed to auto-create scratchpad", err);
 			}
 		}
 
-		// 2. AI・LLMエージェント向け仕様ガイドファイルの初期生成
-		const readmePath = "_jotline.readme.md";
-		const readmeFile = this.app.vault.getAbstractFileByPath(readmePath);
-		if (!readmeFile) {
-			try {
-				await this.app.vault.create(readmePath, JOTLINE_README_CONTENT);
-				console.log(`JotLine: Created specification readme ${readmePath}`);
-			} catch (err) {
-				console.error("JotLine: Failed to auto-create readme", err);
+		// 大文字と小文字を区別しないファイルシステムでもメモを保護する。
+		if (guidePath.toLowerCase() === scratchPath.toLowerCase()) return;
+
+		// 別メモの同期中にガイドが移動・置換されることがあるため、完了を待ってから現在の配置先を確認する。
+		while (this.settings.autoCreateScratchpad && this.scratchpadPath === scratchPath) {
+			const pending = this.syncingGuides.get(guidePath);
+			if (pending) {
+				await pending;
+				continue;
 			}
+
+			const sync = this.syncScratchpadGuide(scratchPath, guidePath)
+				.catch((err): InitializationResult => {
+					// 自分の同期は再試行せず、メモを開く処理を続ける。
+					console.error("JotLine: Failed to sync scratchpad guide", err);
+					return "guide-unconfirmed";
+				})
+				.finally(() => this.syncingGuides.delete(guidePath));
+			this.syncingGuides.set(guidePath, sync);
+			return sync;
 		}
+		return "settings-changed";
+	}
+
+	private async syncScratchpadGuide(scratchPath: string, guidePath: string): Promise<GuideSyncResult> {
+		const { vault } = this.app;
+		const guide = vault.getAbstractFileByPath(guidePath);
+		if (!guide) return vault.create(guidePath, JOTLINE_README_CONTENT);
+		if (!(guide instanceof TFile) || guide === vault.getAbstractFileByPath(scratchPath)) return;
+		const content = await vault.read(guide);
+
+		// 読み取り中に設定が変わったり、ガイドが移動・置換されたりした場合は書き込まない。
+		if (!this.settings.autoCreateScratchpad || this.scratchpadPath !== scratchPath) return "settings-changed";
+		if (!this.isCurrentGuide(guidePath, guide)) return "guide-unconfirmed";
+		if (content !== JOTLINE_README_CONTENT) await vault.modify(guide, JOTLINE_README_CONTENT);
+		return guide;
 	}
 
 	/**
 	 * スクラッチパッドのTFileを取得し、存在しなければ設定に応じて自動作成します。
 	 */
 	async getOrCreateScratchpadFile(): Promise<TFile | null> {
-		if (this.settings.autoCreateScratchpad) {
-			await this.initDefaultFiles();
-		}
-		const path = this.settings.scratchpadPath.trim() || "_jotline.md";
-		const abstractFile = this.app.vault.getAbstractFileByPath(path);
+		for (;;) {
+			const path = this.scratchpadPath;
+			if (this.settings.autoCreateScratchpad) {
+				const result = await this.initDefaultFiles();
+				// 設定変更で中断した処理は、元のパスに戻っていてもやり直す。
+				if (result === "settings-changed" || path !== this.scratchpadPath) continue;
+			}
 
-		if (abstractFile instanceof TFile) {
-			return abstractFile;
-		}
+			const file = this.app.vault.getAbstractFileByPath(path);
+			if (file instanceof TFile) return file;
+			if (!this.settings.autoCreateScratchpad) {
+				new Notice(`Scratchpad file "${path}" does not exist. Enable auto-create in settings.`);
+				return null;
+			}
 
-		if (this.settings.autoCreateScratchpad) {
+			// 初期作成に失敗した場合は一度だけ再試行する。
 			try {
 				const newFile = await this.app.vault.create(path, INITIAL_SCRATCHPAD_CONTENT);
+				if (path !== this.scratchpadPath) continue;
 				new Notice(`Created scratchpad: ${path}`);
 				return newFile;
 			} catch (err) {
+				if (path !== this.scratchpadPath) continue;
 				console.error("Failed to create scratchpad file", err);
 				new Notice(`Failed to create scratchpad file: ${path}`);
 				return null;
 			}
-		} else {
-			new Notice(`Scratchpad file "${path}" does not exist. Enable auto-create in settings.`);
-			return null;
 		}
 	}
 
