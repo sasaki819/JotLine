@@ -1,6 +1,6 @@
 {
   "name": "jotline",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "Stream-based quick capture and card organizer for Obsidian.",
   "main": "main.js",
   "scripts": {
