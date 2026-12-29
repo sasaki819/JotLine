@@ -6,12 +6,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Each release section (`## [X.Y.Z] - YYYY-MM-DD`) is used as the release notes on GitLab Releases and GitHub Releases.
 
-## [Unreleased]
+## [2.0.1] - 2026-12-29
 
 ### Before updating JotLine
 
-**Before updating, copy any personal additions to `_jotline.readme.md` into a separate note.** With **Auto-create scratchpad file** enabled (the default), JotLine now replaces the entire guide if it differs from the bundled copy. This removes all custom edits.
+**Before updating, copy any personal additions to `_jotline.readme.md` into a separate note.**
+With **Auto-create scratchpad file** enabled (the default), JotLine replaces the entire file next to your scratchpad if it differs from the bundled guide.
+This includes note properties and custom edits, even if you created the file yourself.
 
+### Fixed
+
+The guide could still show outdated card markers after an upgrade or be missing from a custom scratchpad folder.
 JotLine checks the guide at startup and whenever you open the scratchpad.
 It creates a missing guide next to the scratchpad and leaves matching copies untouched.
 
